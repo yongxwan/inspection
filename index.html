@@ -1,0 +1,3104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="安捷伦仪器巡检记录">
+<meta name="theme-color" content="#F2F2F7">
+<img src="assets/ocr/worker.min.js" alt="" width="1" height="1"><img src="assets/ocr/eng.traineddata.gz" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-simd-lstm.wasm.js" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-lstm.wasm.js" alt="" width="1" height="1">
+<link rel="prefetch" href="assets/ocr/worker.min.js">
+<link rel="prefetch" href="assets/ocr/eng.traineddata.gz">
+<link rel="prefetch" href="assets/ocr/tesseract-core-simd-lstm.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core-lstm.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core-simd.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core.wasm.js">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>安捷伦仪器巡检记录</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.18); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
+  --accent:#007AFF; --red:#D70015; --green:#248A3D; --ink:#1C1C1E;
+  --radius-card:12px; --radius-field:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000000; --card:#1C1C1E; --label:#FFFFFF; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.65); --fill:rgba(120,120,128,.24); --fill2:rgba(120,120,128,.32);
+    --accent:#0A84FF; --red:#FF453A; --green:#30D158; --ink:#F2F2F7; }
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif;
+  background:var(--bg); color:var(--label);
+  -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+}
+button{ font-family:inherit; border:0; background:none; color:inherit; font-size:inherit; padding:0; cursor:pointer; }
+input,textarea{ font-family:inherit; font-size:inherit; color:var(--label); }
+input::placeholder,textarea::placeholder{ color:var(--label3); }
+
+.view{ display:none; position:fixed; left:0; right:0; top:var(--vvtop,0px); height:var(--vh,100dvh);
+       flex-direction:column; background:var(--bg); }
+.view.active{ display:flex; }
+.scroll{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+
+/* 首页大标题 */
+.hdr{ padding:calc(env(safe-area-inset-top) + 14px) 20px 6px; }
+.hdr h1{ margin:0; font-size:34px; line-height:41px; letter-spacing:.2px; font-weight:700; }
+.hdr p{ margin:6px 0 0; font-size:15px; color:var(--label2); }
+
+/* 列表 */
+.list{ padding:16px; display:flex; flex-direction:column; gap:12px; }
+.card{ background:var(--card); border-radius:var(--radius-card); overflow:hidden; }
+.card:active{ background:var(--card); }
+.card-main{ padding:14px 16px; display:block; width:100%; text-align:left; }
+.card-title{ font-size:17px; font-weight:600; line-height:22px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.card-sub{ margin-top:5px; font-size:13px; color:var(--label2); }
+.card-actions{ display:flex; gap:10px; padding:12px; border-top:.5px solid var(--sep); }
+.btn-mini{ flex:1; height:40px; border-radius:999px; font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+.btn-mini.ghost{ background:var(--fill); color:var(--accent); }
+.btn-mini.solid{ background:var(--accent); color:#fff; }
+.empty{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:40px; text-align:center; }
+.empty svg{ opacity:.35; margin-bottom:10px; }
+.empty b{ font-size:17px; font-weight:600; }
+.empty span{ font-size:15px; color:var(--label2); max-width:240px; }
+
+/* 底部按钮 */
+.bottom-bar{ padding:10px 16px calc(env(safe-area-inset-bottom) + 10px); background:var(--bg); }
+.btn-primary{ width:100%; height:50px; border-radius:999px; background:var(--accent); color:#fff; font-size:17px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+.btn-primary:disabled{ background:rgba(0,122,255,.32); }
+.btn-primary.dark:disabled{ background:rgba(10,132,255,.32); }
+
+/* 导航栏 */
+.nav{ position:sticky; top:0; z-index:10; display:flex; align-items:center; height:44px; padding:0 8px;
+      background:var(--bg); padding-top:env(safe-area-inset-top); box-sizing:content-box; }
+.nav .side{ min-width:64px; display:flex; align-items:center; gap:2px; color:var(--accent); font-size:17px; height:44px; }
+.nav .side.right{ justify-content:flex-end; }
+.nav .title{ flex:1; text-align:center; font-size:17px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nav .chev{ font-size:20px; line-height:1; transform:translateY(-1px); }
+
+/* 任务页 */
+.task-meta{ padding:6px 16px 8px; display:flex; align-items:center; gap:8px; }
+.task-meta .txt{ flex:1; font-size:13px; color:var(--label2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.task-meta .link{ font-size:13px; color:var(--accent); }
+.tabs{ display:flex; gap:8px; padding:2px 16px 10px; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{ flex:0 0 auto; height:36px; padding:0 14px; border-radius:999px; background:var(--card); font-size:14px; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.tab.on{ background:var(--accent); color:#fff; font-weight:600; }
+.tab-add{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; background:var(--card); display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:22px; line-height:1; }
+
+.sec-title{ padding:24px 16px 8px; font-size:13px; color:var(--label2); }
+.group{ margin:0 16px; background:var(--card); border-radius:var(--radius-card); overflow:hidden; }
+.row{ display:flex; align-items:center; min-height:52px; padding:12px 16px; gap:12px; }
+.row + .row{ border-top:.5px solid var(--sep); }
+.row .lab{ font-size:17px; flex:0 0 auto; }
+.row .val{ flex:1; text-align:right; font-size:17px; color:var(--label2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row .val.empty-val{ color:var(--label3); }
+.row .chev{ color:var(--label3); font-size:18px; line-height:1; }
+.row input{ flex:1; min-width:0; border:0; background:transparent; text-align:right; font-size:17px; outline:none; padding:0; }
+.row .lab{ white-space:nowrap; }
+.row .mini-link{ padding-left:8px; }
+.row input:focus{ text-align:right; }
+.row .mini-link{ font-size:15px; color:var(--accent); flex:0 0 auto; }
+.field-label{ font-size:13px; color:var(--label2); margin-bottom:8px; }
+.area-wrap{ padding:12px 16px; }
+.area-wrap textarea{ width:100%; border:0; background:transparent; outline:none; resize:none; font-size:17px; line-height:26px; min-height:72px; padding:0; }
+.insp-block{ padding:12px 16px; }
+.insp-block textarea{ width:100%; border:0; background:transparent; outline:none; resize:none;
+  font-size:17px; line-height:25px; padding:0; min-height:44px; color:var(--label); }
+.insp-head{ display:flex; align-items:center; margin-bottom:4px; }
+.insp-head .idx{ flex:1; font-size:13px; color:var(--label2); }
+.insp-head .del{ font-size:13px; color:var(--red); padding:4px 0 4px 10px; }
+.add-line{ display:flex; align-items:center; gap:8px; padding:14px 16px; color:var(--accent); font-size:17px; border-top:.5px solid var(--sep); }
+.add-line .plus{ font-size:18px; }
+
+/* 照片 */
+.photos{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px; }
+.thumb{ position:relative; padding-top:100%; border-radius:var(--radius-field); overflow:hidden; background:var(--fill); }
+.thumb img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.thumb .x{ position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.5);
+  color:#fff; font-size:14px; line-height:22px; text-align:center; }
+.danger-row{ margin:28px 16px 0; background:var(--card); border-radius:var(--radius-card); text-align:center; padding:15px; color:var(--red); font-size:17px; }
+
+/* 报告页 */
+.preview-wrap{ padding:12px 16px; }
+.preview-card{ background:var(--card); border-radius:var(--radius-card); padding:6px; }
+.preview-card img{ width:100%; display:block; border-radius:6px; }
+.preview-page{ margin-bottom:14px; }
+.preview-page:last-child{ margin-bottom:0; }
+.preview-cap{ font-size:12px; color:var(--label2); text-align:center; margin-top:6px; }
+.file-meta{ font-size:13px; color:var(--label2); padding:10px 4px 0; }
+/* 手写签名 */
+/* PM 对比项 */
+.pm-item-box{ background:var(--card); border-radius:14px; padding:10px 12px; margin-bottom:12px; }
+.pm-item-head{ display:flex; align-items:center; gap:8px; }
+.pm-title-input{ flex:1; border:0; background:transparent; font-size:15px; font-weight:600;
+  color:var(--label); min-width:0; }
+.pm-idx{ font-size:12px; color:var(--label2); min-width:18px; }
+.pm-del{ font-size:13px; color:var(--red); flex:none; }
+.pm-slots{ display:flex; gap:10px; margin-top:10px; }
+.pm-slot{ flex:1; position:relative; aspect-ratio:4/3; border-radius:10px; overflow:hidden;
+  background:rgba(120,120,128,.09); border:1px dashed var(--sep);
+  display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--label2); }
+.pm-slot img{ width:100%; height:100%; object-fit:cover; display:block; }
+.pm-slot-lab{ position:absolute; left:0; right:0; bottom:0; text-align:center; font-size:11px;
+  color:#fff; background:rgba(0,0,0,.42); padding:2px 0; }
+.pm-slot-x{ position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%;
+  background:rgba(0,0,0,.5); color:#fff; font-size:13px; line-height:22px; text-align:center; }
+.pm-add{ width:100%; height:44px; border-radius:12px; color:var(--accent); font-size:15px;
+  font-weight:500; background:rgba(0,122,255,.08); margin-top:2px; }
+.pm-serial-row{ display:flex; align-items:center; gap:8px; }
+.sig-row{ display:flex; gap:10px; }
+.sig-cell{ flex:1; min-width:0; }
+.sig-lab{ font-size:13px; color:var(--label2); margin-bottom:6px; }
+.sig-pad{ display:block; width:100%; height:150px; background:#fff; border:1px solid var(--sep);
+  border-radius:12px; touch-action:none; }
+.sig-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:7px; }
+.sig-foot input[type="date"]{ border:0; background:transparent; padding:0; font-size:13px;
+  color:var(--label2); font-family:inherit; }
+.sig-clear{ font-size:13px; color:var(--accent); }
+.sig-lab{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.sig-zoom{ font-size:12px; color:var(--accent); background:rgba(0,122,255,.10);
+  border-radius:999px; padding:3px 9px; }
+.sig-row.big{ flex-direction:column; }
+.sig-row.big .sig-pad{ height:44vh; }
+.sig-foot-row{ display:flex; gap:10px; align-items:center; }
+.sig-foot-row .btn-primary{ flex:1; width:auto; }
+.sig-foot-row .btn-skip{ flex:none; width:88px; height:50px; border-radius:999px;
+  background:rgba(120,120,128,.12); color:var(--label); font-size:16px; font-weight:500;
+  display:flex; align-items:center; justify-content:center; }
+.stack{ padding:0 16px; display:flex; flex-direction:column; gap:10px; }
+.btn-secondary{ width:100%; height:50px; border-radius:999px; background:var(--card); color:var(--accent); font-size:17px; font-weight:500; display:flex; align-items:center; justify-content:center; }
+.btn-text{ width:100%; height:44px; color:var(--accent); font-size:15px; font-weight:500; display:flex; align-items:center; justify-content:center; }
+
+/* 弹层 */
+.mask{ position:fixed; inset:0; background:rgba(0,0,0,.32); opacity:0; pointer-events:none; transition:opacity .22s; z-index:90; }
+.mask.on{ opacity:1; pointer-events:auto; }
+.sheet{ position:fixed; left:0; right:0; bottom:var(--kb,0px); z-index:91; background:var(--card);
+  border-radius:16px 16px 0 0; transform:translateY(102%); transition:transform .26s cubic-bezier(.32,.72,0,1);
+  padding-bottom:calc(env(safe-area-inset-bottom) + 16px);
+  max-height:calc(var(--vh,100vh) - 60px); display:flex; flex-direction:column; }
+.sheet.on{ transform:translateY(0); }
+.sheet .grab{ width:36px; height:5px; border-radius:999px; background:var(--label3); margin:10px auto 0; }
+.sheet h3{ margin:14px 20px 2px; font-size:20px; font-weight:600; }
+.sheet .desc{ margin:0 20px 10px; font-size:13px; color:var(--label2); }
+.sheet .opt{ display:flex; align-items:center; gap:12px; padding:13px 20px; font-size:17px; width:100%; text-align:left; }
+.sheet .opt .o-main{ flex:1; min-width:0; }
+.sheet .opt .o-sub{ font-size:13px; color:var(--label2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sheet .opt .check{ color:var(--accent); font-size:18px; }
+.sheet .opt:active{ background:var(--fill); }
+.sheet .divider{ height:.5px; background:var(--sep); margin-left:20px; }
+.sheet .body{ overflow-y:auto; }
+.sheet .sheet-foot{ padding:8px 16px 0; }
+
+/* toast */
+.toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 96px); transform:translate(-50%,10px);
+  background:rgba(20,20,22,.9); color:#fff; font-size:15px; padding:11px 18px; border-radius:999px; z-index:99;
+  opacity:0; pointer-events:none; transition:all .2s; max-width:80vw; text-align:center; }
+.toast.on{ opacity:1; transform:translate(-50%,0); }
+
+/* 弹窗 */
+.alert{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.94); width:280px; background:var(--card);
+  border-radius:20px; z-index:95; overflow:hidden; opacity:0; pointer-events:none; transition:all .2s; text-align:center; }
+.alert.on{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1); }
+.alert .a-body{ padding:22px 20px 20px; }
+.alert b{ display:block; font-size:17px; font-weight:600; }
+.alert p{ margin:8px 0 0; font-size:13px; line-height:19px; color:var(--label2); }
+.alert .a-actions{ display:flex; border-top:.5px solid var(--sep); }
+.alert .a-actions button{ flex:1; height:48px; font-size:17px; color:var(--accent); }
+.alert .a-actions button + button{ border-left:.5px solid var(--sep); font-weight:600; }
+.alert .a-actions .danger{ color:var(--red); }
+
+/* OCR 遮罩 */
+.cropview{ position:fixed; inset:0; z-index:120; display:none; flex-direction:column; background:#000; }
+.cropview.on{ display:flex; }
+.crop-head{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:calc(env(safe-area-inset-top) + 8px) 16px 8px; color:#fff; font-size:17px; }
+.crop-btn{ font-size:17px; color:#0A84FF; }
+.crop-btn.strong{ font-weight:700; }
+.crop-tip{ padding:0 16px 10px; color:rgba(255,255,255,.72); font-size:13px; line-height:18px; text-align:center; }
+.crop-stage{ flex:1; overflow:auto; -webkit-overflow-scrolling:touch; display:flex; align-items:center; justify-content:center; padding:0 12px 24px; }
+.crop-holder{ position:relative; line-height:0; }
+.crop-holder img{ display:block; width:100%; height:auto; border-radius:6px; }
+.crop-rect{ position:absolute; border:2px solid #0A84FF; box-shadow:0 0 0 9999px rgba(0,0,0,.55);
+  border-radius:3px; box-sizing:border-box; touch-action:none; }
+.crop-rect .h{ position:absolute; width:22px; height:22px; background:#0A84FF; border-radius:50%;
+  border:2px solid #fff; box-sizing:border-box; touch-action:none; }
+.crop-rect .nw{ left:-11px; top:-11px; } .crop-rect .ne{ right:-11px; top:-11px; }
+.crop-rect .sw{ left:-11px; bottom:-11px; } .crop-rect .se{ right:-11px; bottom:-11px; }
+.busy{ position:fixed; inset:0; z-index:96; background:rgba(0,0,0,.28); display:none; align-items:center; justify-content:center; }
+.busy.on{ display:flex; }
+.busy .box{ background:var(--card); border-radius:16px; padding:22px 26px; min-width:170px; text-align:center; }
+.spinner{ width:24px; height:24px; border-radius:50%; border:2.5px solid var(--fill2); border-top-color:var(--accent);
+  margin:0 auto 12px; animation:spin .8s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.busy .box span{ font-size:15px; }
+
+  /* 隐藏宿主（豆包预览/评论区）浮层：右下角「登录 / 豆包 AI 生成」角标与悬浮圆点，避免遮挡底部按钮 */
+  #miaoda-html-comment, .ccm-header-watermark { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ===== 首页：上门记录 ===== -->
+<section class="view active" id="view-home">
+  <div class="hdr">
+    <h1>安捷伦仪器巡检记录</h1>
+    <p id="home-sub">每次上门一条记录</p>
+    <div style="display:flex;gap:16px;margin-top:10px">
+      <button id="btn-import" style="font-size:13px;color:var(--accent)">导入备份</button>
+      <button id="btn-export-home" style="font-size:13px;color:var(--accent)">导出备份</button>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="list" id="visit-list"></div>
+    <div class="list" id="pm-list"></div>
+    <div class="empty" id="home-empty" style="display:none; min-height:62vh;">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <path d="M13 8h14l8 8v24a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M27 8v8h8M18 26h12M18 32h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <b>还没有记录</b>
+      <span>点下方「新建巡检」或「新建 PM」开始</span>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div style="display:flex;gap:10px">
+      <button class="btn-primary" id="btn-new" style="flex:1">新建巡检</button>
+      <button class="btn-primary" id="btn-new-pm" style="flex:1;background:var(--ink)">新建 PM</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 二级：这次上门的服务记录 ===== -->
+<section class="view" id="view-task">
+  <nav class="nav">
+    <button class="side" id="btn-task-back"><span class="chev">‹</span><span>返回</span></button>
+    <div class="title" id="task-title">—</div>
+    <div class="side right"><button id="btn-task-more" style="font-size:20px;letter-spacing:1px;color:var(--accent)">···</button></div>
+  </nav>
+  <div class="task-meta">
+    <span class="txt" id="task-meta-txt">—</span>
+    <button class="link" id="btn-edit-customer">修改</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="scroll" id="task-form"></div>
+  <div class="bottom-bar">
+    <button class="btn-primary" id="btn-generate">生成报告</button>
+  </div>
+</section>
+
+<!-- ===== PM：预防性维护 ===== -->
+<section class="view" id="view-pm">
+  <nav class="nav">
+    <button class="side" id="btn-pm-back"><span class="chev">‹</span><span>返回</span></button>
+    <div class="title" id="pm-title">PM</div>
+    <div class="side right"><button id="btn-pm-more" style="font-size:20px;letter-spacing:1px;color:var(--accent)">···</button></div>
+  </nav>
+  <div class="task-meta">
+    <span class="txt" id="pm-meta-txt">—</span>
+    <button class="link" id="btn-pm-edit">修改客户信息</button>
+  </div>
+  <div class="scroll" id="pm-form"></div>
+  <div class="bottom-bar">
+    <button class="btn-primary" id="btn-pm-gen">生成预防性维护报告</button>
+  </div>
+</section>
+
+<!-- ===== 报告 ===== -->
+<section class="view" id="view-result">
+  <nav class="nav">
+    <button class="side" id="btn-result-back"><span class="chev">‹</span><span>返回</span></button>
+    <div class="title" id="result-title">巡检报告</div>
+    <div class="side right"></div>
+  </nav>
+  <div class="scroll">
+    <div class="preview-wrap">
+      <div id="preview-list"></div>
+      <div class="file-meta" id="result-meta"></div>
+      <button class="btn-text" id="btn-resign">重新签名</button>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button class="btn-primary" id="btn-share">分享 / 发送到微信</button>
+    <div style="height:10px"></div>
+    <button class="btn-secondary" id="btn-download">保存 PDF 到「文件」</button>
+    <button class="btn-text" id="btn-backup">导出数据备份</button>
+  </div>
+</section>
+
+<!-- ===== 覆盖层 ===== -->
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div id="sheet-inner" style="display:flex;flex-direction:column;min-height:0;"></div>
+</div>
+<div class="alert" id="alert">
+  <div class="a-body"><b id="alert-title"></b><p id="alert-msg"></p></div>
+  <div class="a-actions" id="alert-actions"></div>
+</div>
+<!-- 序列号框选 -->
+<div class="cropview" id="cropview">
+  <div class="crop-head">
+    <button class="crop-btn" id="crop-cancel">取消</button>
+    <b>框选序列号那一行</b>
+    <button class="crop-btn strong" id="crop-ok">识别</button>
+  </div>
+  <div class="crop-tip" id="crop-tip">拖动方框，让 Serial / S/N 那一行落在框里，越贴合越准</div>
+  <div class="crop-stage" id="crop-stage">
+    <div class="crop-holder" id="crop-holder">
+      <img id="crop-img" alt="">
+      <div class="crop-rect" id="crop-rect">
+        <span class="h nw" data-h="nw"></span><span class="h ne" data-h="ne"></span>
+        <span class="h sw" data-h="sw"></span><span class="h se" data-h="se"></span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="busy" id="busy"><div class="box"><div class="spinner"></div><span id="busy-text">处理中…</span></div></div>
+<div class="toast" id="toast"></div>
+
+<input type="file" id="file-camera" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="file-album" accept="image/*" multiple style="display:none">
+<input type="file" id="file-import" accept="application/json,.json" style="display:none">
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>if(!window.jspdf){document.write('<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script>');}</script>
+<script src="vendor/tesseract.min.js"></script>
+<script>if(!window.Tesseract){document.write('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"><\/script>');}</script>
+<script>
+"use strict";
+
+/* ============================================================
+   0. 小工具
+   ============================================================ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function fmtDateCN(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+function fmtDateShort(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function fmtDateTime(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return fmtDateShort(ts) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('on'), ms || 2200);
+}
+function busy(text) {
+  $('#busy-text').textContent = text || '处理中…';
+  $('#busy').classList.add('on');
+}
+function unbusy() { $('#busy').classList.remove('on'); }
+
+/* ============================================================
+   1. 存储（IndexedDB）
+   ============================================================ */
+const DB_NAME = 'inspection_web', DB_VER = 2;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains('visits')) d.createObjectStore('visits', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos');
+      if (!d.objectStoreNames.contains('customers')) d.createObjectStore('customers', { keyPath: 'name' });
+      if (!d.objectStoreNames.contains('pms')) d.createObjectStore('pms', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function store(name, mode) { return db.transaction(name, mode || 'readonly').objectStore(name); }
+function idbGet(name, key) {
+  return new Promise((res, rej) => {
+    const q = store(name).get(key);
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+function idbAll(name) {
+  return new Promise((res, rej) => {
+    const q = store(name).getAll();
+    q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error);
+  });
+}
+function idbPut(name, val, key) {
+  return new Promise((res, rej) => {
+    const q = key === undefined ? store(name, 'readwrite').put(val) : store(name, 'readwrite').put(val, key);
+    q.onsuccess = () => res(); q.onerror = () => rej(q.error);
+  });
+}
+function idbDel(name, key) {
+  return new Promise((res, rej) => {
+    const q = store(name, 'readwrite').delete(key);
+    q.onsuccess = () => res(); q.onerror = () => rej(q.error);
+  });
+}
+
+/* ============================================================
+   2. 状态
+   ============================================================ */
+const INSTRUMENTS = ['GC', 'GCMS', 'LC', 'LCMS', 'GC进样器'];
+const S = {
+  visits: [],        // [{id, customer, contact, department, createdAt, records:[]}]
+  customers: [],
+  pms: [],            // PM（预防性维护）：[{id, customer, contact, phone, email, order, createdAt, instrumentType, modules:[serial], items:[{title,before,after}]}]
+  currentPmId: null,
+  currentId: null,
+  activeIndex: 0,
+  photoUrls: new Map(),   // photoId -> objectURL
+  result: null,           // {blob, pages, fileName, size}
+  resultKind: 'visit',    // visit | pm
+  resultPmId: null
+};
+
+const currentVisit = () => S.visits.find(v => v.id === S.currentId) || null;
+const currentRecord = () => {
+  const v = currentVisit();
+  return v ? v.records[S.activeIndex] || null : null;
+};
+function newRecord() {
+  return { id: uid(), instrumentType: '', serial: '', operatorName: '', department: '',
+           inspections: [''], followUp: '', photos: [] };
+}
+function newVisit(customer, contact, department, order) {
+  return { id: uid(), customer: customer || '', contact: contact || '', department: department || '',
+           order: order || '', createdAt: Date.now(), records: [newRecord()] };
+}
+
+async function saveVisits() {
+  const v = currentVisit();
+  if (v) await idbPut('visits', JSON.parse(JSON.stringify(v)));
+}
+async function saveVisitObj(visit) {
+  await idbPut('visits', JSON.parse(JSON.stringify(visit)));
+}
+async function removeVisit(id) {
+  const v = S.visits.find(x => x.id === id);
+  if (v) for (const r of v.records) for (const p of r.photos) await idbDel('photos', p);
+  await idbDel('visits', id);
+  S.visits = S.visits.filter(x => x.id !== id);
+}
+
+/* ============================================================
+   3. 页面切换
+   ============================================================ */
+function showView(id) {
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === id));
+  window.scrollTo(0, 0);
+
+  /* ---- 键盘 / 视口适配：iOS 弹键盘时 visual viewport 变小，同步收缩整屏并保证输入框可见 ---- */
+  const root = document.documentElement;
+  function syncViewport() {
+    const vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const top = vv ? Math.max(0, vv.offsetTop) : 0;
+    const kb = Math.max(0, Math.round(window.innerHeight - (h + (vv ? vv.offsetTop : 0))));
+    root.style.setProperty('--vh', Math.round(h) + 'px');
+    root.style.setProperty('--vvtop', Math.round(top) + 'px');
+    root.style.setProperty('--kb', kb + 'px');
+    document.body.classList.toggle('kb-open', kb > 80);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', () => setTimeout(syncViewport, 120));
+  syncViewport();
+
+  function revealField(el) {
+    const sc = el.closest('.scroll') || el.closest('.sheet-body') || el.closest('.sheet');
+    if (!sc) return;
+    const r = el.getBoundingClientRect();
+    const sr = sc.getBoundingClientRect();
+    const topLimit = sr.top + 44, botLimit = sr.bottom - 88;
+    if (r.bottom > botLimit) sc.scrollBy({ top: r.bottom - botLimit, behavior: 'smooth' });
+    else if (r.top < topLimit) sc.scrollBy({ top: r.top - topLimit, behavior: 'smooth' });
+  }
+  document.addEventListener('focusin', e => {
+    const el = e.target;
+    if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    setTimeout(() => { syncViewport(); revealField(el); }, 320);
+    setTimeout(() => { syncViewport(); revealField(el); }, 620);
+  }, true);
+}
+
+/* ============================================================
+   4. 首页
+   ============================================================ */
+function renderHome() {
+  const list = $('#visit-list');
+  const empty = $('#home-empty');
+  const total = S.visits.length + S.pms.length;
+  $('#home-sub').textContent = total
+    ? ('巡检 ' + S.visits.length + ' 次 · PM ' + S.pms.length + ' 次')
+    : '每次上门一条记录';
+  empty.style.display = total ? 'none' : 'flex';
+
+  const pmBox = $('#pm-list');
+  if (pmBox) {
+    pmBox.innerHTML = S.pms.map(pm => {
+      const n = pm.items.filter(it => (it.title || '').trim() || it.before || it.after).length;
+      return '<div class="card">' +
+        '<button class="card-main" data-pm-open="' + pm.id + '">' +
+          '<div class="card-title">' + esc(pm.customer || '未填写客户') +
+            '<span style="font-size:11px;color:#fff;background:var(--ink);border-radius:6px;padding:1px 6px;margin-left:8px;vertical-align:2px">PM</span></div>' +
+          '<div class="card-sub">' + fmtDateShort(pm.createdAt) +
+            (pm.instrumentType ? ' · ' + esc(pm.instrumentType) : '') +
+            (n ? ' · ' + n + ' 个对比项' : '') + '</div>' +
+        '</button>' +
+        '<div class="card-actions">' +
+          '<button class="btn-mini ghost" data-pm-edit2="' + pm.id + '">继续填写</button>' +
+          '<button class="btn-mini solid" data-pm-gen2="' + pm.id + '">生成报告</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    $$('[data-pm-open]').forEach(b => b.onclick = () => openPm(b.dataset.pmOpen));
+    $$('[data-pm-edit2]').forEach(b => b.onclick = () => openPm(b.dataset.pmEdit2));
+    $$('[data-pm-gen2]').forEach(b => b.onclick = () => generatePM(b.dataset.pmGen2));
+  }
+  list.innerHTML = S.visits.map(v => {
+    const n = v.records.filter(r => r.instrumentType || r.serial).length;
+    return '<div class="card" data-id="' + v.id + '">' +
+      '<button class="card-main" data-act="open" data-id="' + v.id + '">' +
+        '<div class="card-title">' + esc(v.customer || '未填写客户') + '</div>' +
+        '<div class="card-sub">' + fmtDateShort(v.createdAt) + (n ? ' · ' + n + ' 台仪器' : '') + '</div>' +
+      '</button>' +
+      '<div class="card-actions">' +
+        '<button class="btn-mini ghost" data-act="add-record" data-id="' + v.id + '">填写服务记录</button>' +
+        '<button class="btn-mini solid" data-act="gen" data-id="' + v.id + '">生成报告</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ============================================================
+   5. 二级页面
+   ============================================================ */
+function renderTask() {
+  const v = currentVisit();
+  if (!v) { showView('view-home'); return; }
+  $('#task-title').textContent = v.customer || '未填写客户';
+  const parts = [];
+  if (v.contact) parts.push(v.contact);
+  if (v.department) parts.push(v.department);
+  if (v.order) parts.push('SO ' + v.order);
+  $('#task-meta-txt').textContent = (parts.length ? parts.join(' · ') + '　' : '') + fmtDateShort(v.createdAt);
+  renderTabs();
+  renderTaskForm();
+  $('#btn-generate').textContent = '生成报告（共 ' + v.records.length + ' 台仪器）';
+  $('#btn-generate').disabled = false;
+}
+
+function renderTabs() {
+  const v = currentVisit();
+  if (!v) return;
+  const tabs = v.records.map((r, i) =>
+    '<button class="tab' + (i === S.activeIndex ? ' on' : '') + '" data-act="tab" data-i="' + i + '">' +
+      esc((i + 1) + '. ' + (r.instrumentType || '未选仪器')) + '</button>').join('');
+  $('#tabs').innerHTML = tabs + '<button class="tab-add" data-act="add-tab">＋</button>';
+}
+
+function renderTaskForm() {
+  const v = currentVisit(), r = currentRecord();
+  if (!v || !r) return;
+  const html = [];
+
+  /* 仪器信息 */
+  html.push('<div class="sec-title">仪器信息</div><div class="group">');
+  html.push('<button class="row" data-act="pick-instrument" style="width:100%;text-align:left">' +
+    '<span class="lab">仪器类型</span>' +
+    '<span class="val' + (r.instrumentType ? '' : ' empty-val') + '">' + esc(r.instrumentType || '请选择') + '</span>' +
+    '<span class="chev">›</span></button>');
+  html.push('<div class="row"><span class="lab">仪器序列号</span>' +
+    '<input id="f-serial" value="' + esc(r.serial) + '" placeholder="输入或拍照识别" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+    '<button class="mini-link" data-act="scan-serial">拍照识别</button></div>');
+  html.push('<div class="row"><span class="lab">仪器使用人</span>' +
+    '<input id="f-operator" value="' + esc(r.operatorName) + '" placeholder="客户方操作人员" autocomplete="off"></div>');
+  html.push('<div class="row"><span class="lab">部门</span>' +
+    '<input id="f-dept" value="' + esc(r.department) + '" placeholder="仪器所在科室" autocomplete="off"></div>');
+  html.push('</div>');
+
+  /* 巡检内容（多条） */
+  html.push('<div class="sec-title">巡检内容</div><div class="group">');
+  r.inspections.forEach((text, i) => {
+    html.push('<div class="insp-block">' +
+      '<div class="insp-head"><span class="idx">第 ' + (i + 1) + ' 条</span>' +
+      (r.inspections.length > 1 ? '<button class="del" data-act="del-insp" data-i="' + i + '">删除</button>' : '') +
+      '</div>' +
+      '<textarea class="insp-area" data-i="' + i + '" rows="2" placeholder="例：点火失败，更换点火线圈后正常">' + esc(text) + '</textarea>' +
+      '</div>');
+  });
+  html.push('<button class="add-line" data-act="add-insp"><span class="plus">＋</span><span>添加一条巡检内容</span></button>');
+  html.push('</div>');
+
+  /* 后续跟进 */
+  html.push('<div class="sec-title">后续跟进</div><div class="group"><div class="area-wrap">' +
+    '<textarea id="f-followup" rows="3" placeholder="例：下月上门更换色谱柱，需客户提前备件">' + esc(r.followUp) + '</textarea>' +
+    '</div></div>');
+
+  /* 现场照片 */
+  html.push('<div class="sec-title">现场照片</div><div class="group">');
+  if (r.photos.length) {
+    html.push('<div class="photos">' + r.photos.map(p =>
+      '<div class="thumb">' + (S.photoUrls.get(p) ? '<img src="' + S.photoUrls.get(p) + '" alt="">' : '') +
+      '<button class="x" data-act="del-photo" data-p="' + p + '">×</button></div>').join('') + '</div>');
+    html.push('<div style="height:.5px;background:var(--sep);margin-left:16px"></div>');
+  }
+  html.push('<button class="add-line" data-act="add-photo"><span class="plus">＋</span><span>添加现场照片</span></button>');
+  html.push('</div>');
+
+  if (v.records.length > 1) {
+    html.push('<button class="danger-row" style="width:calc(100% - 32px)" data-act="del-record">删除这台仪器的记录</button>');
+  }
+  html.push('<div style="height:24px"></div>');
+
+  const box = $('#task-form');
+  box.innerHTML = html.join('');
+  bindTaskInputs();
+}
+
+function bindTaskInputs() {
+  const r = currentRecord();
+  if (!r) return;
+  const serial = $('#f-serial');
+  if (serial) serial.addEventListener('input', e => {
+    r.serial = e.target.value.toUpperCase().trim();
+    if (e.target.value !== r.serial) {
+      const pos = e.target.selectionStart;
+      e.target.value = r.serial;
+      try { e.target.setSelectionRange(pos, pos); } catch (_) {}
+    }
+    saveVisits();
+  });
+  const op = $('#f-operator');
+  if (op) op.addEventListener('input', e => { r.operatorName = e.target.value; saveVisits(); });
+  const dp = $('#f-dept');
+  if (dp) dp.addEventListener('input', e => { r.department = e.target.value; saveVisits(); });
+  const fu = $('#f-followup');
+  if (fu) fu.addEventListener('input', e => { r.followUp = e.target.value; saveVisits(); });
+  $$('.insp-area').forEach(t => t.addEventListener('input', e => {
+    const i = +t.dataset.i;
+    r.inspections[i] = e.target.value;
+    saveVisits();
+  }));
+}
+
+/* ============================================================
+   6. 弹层 / 弹窗
+   ============================================================ */
+function openSheet(html) {
+  $('#sheet-inner').innerHTML = html;
+  $('#sheet').classList.add('on');
+  $('#mask').classList.add('on');
+}
+function closeSheet() {
+  $('#sheet').classList.remove('on');
+  $('#mask').classList.remove('on');
+}
+function showAlert(opts) {
+  $('#alert-title').textContent = opts.title || '';
+  $('#alert-msg').textContent = opts.msg || '';
+  const acts = $('#alert-actions');
+  acts.innerHTML = '';
+  const cancel = document.createElement('button');
+  cancel.textContent = opts.cancelText || '取消';
+  cancel.onclick = () => { hideAlert(); };
+  acts.appendChild(cancel);
+  const ok = document.createElement('button');
+  ok.textContent = opts.confirmText || '确定';
+  if (opts.danger) ok.className = 'danger';
+  ok.onclick = () => { hideAlert(); if (opts.onConfirm) opts.onConfirm(); };
+  acts.appendChild(ok);
+  $('#alert').classList.add('on');
+  $('#mask').classList.add('on');
+}
+function hideAlert() {
+  $('#alert').classList.remove('on');
+  if (!$('#sheet').classList.contains('on')) $('#mask').classList.remove('on');
+}
+
+/* ============================================================
+   7. 客户信息（新建 / 修改）
+   ============================================================ */
+let customerSheetIsNew = false;
+let customerDraft = null;   // 拍照识别服务单号时先把已填内容存这儿，识别完再回填
+
+function openCustomerSheet(isNew, draft) {
+  customerSheetIsNew = isNew;
+  if (draft !== undefined) customerDraft = draft;
+  const v = currentVisit();
+  const c = customerDraft ? customerDraft
+    : ((!isNew && v) ? v : { customer: '', contact: '', department: '', order: '' });
+  const opts = S.customers.map(x =>
+    '<button class="opt" data-pick-customer="' + esc(x.name) + '">' +
+      '<span class="o-main"><span style="display:block;font-size:17px">' + esc(x.name) + '</span>' +
+      '<span class="o-sub">' + esc([x.contact, x.department].filter(Boolean).join(' · ') || '无联系人信息') + '</span></span>' +
+    '</button>').join('<div class="divider"></div>');
+
+  openSheet(
+    '<h3>' + (isNew ? '新建巡检' : '客户信息') + '</h3>' +
+    '<p class="desc">客户名称会被记住，下次直接选</p>' +
+    '<div class="body" style="padding:0 16px 6px">' +
+      '<div class="group" style="margin:0">' +
+        '<div class="row"><span class="lab">客户名称</span>' +
+          '<input id="c-name" value="' + esc(c.customer || '') + '" placeholder="如：青岛某检测公司" autocomplete="off"></div>' +
+        '<div class="row"><span class="lab">联系人</span>' +
+          '<input id="c-contact" value="' + esc(c.contact || '') + '" placeholder="选填" autocomplete="off"></div>' +
+        '<div class="row"><span class="lab">部门</span>' +
+          '<input id="c-dept" value="' + esc(c.department || '') + '" placeholder="选填" autocomplete="off"></div>' +
+        '<div class="row"><span class="lab">服务单号</span>' +
+          '<input id="c-order" value="' + esc(c.order || '') + '" placeholder="Service Order，输入或拍照识别" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+          '<button class="mini-link" data-act="scan-order">拍照识别</button></div>' +
+      '</div>' +
+    '</div>' +
+    (S.customers.length ? '<div class="divider" style="margin:16px 0 6px"></div>' +
+      '<p class="desc" style="margin-top:10px">常用客户</p><div class="body">' + opts + '</div>' : '') +
+    '<div class="sheet-foot"><button class="btn-primary" id="c-save">' +
+      (isNew ? '开始填写服务记录' : '保存') + '</button></div>'
+  );
+  setTimeout(() => { const n = $('#c-name'); if (n && isNew) n.focus(); }, 260);
+
+  const ordInput = $('#c-order');
+  if (ordInput) ordInput.addEventListener('input', e => {
+    const up = e.target.value.toUpperCase();
+    if (e.target.value !== up) {
+      const pos = e.target.selectionStart;
+      e.target.value = up;
+      try { e.target.setSelectionRange(pos, pos); } catch (_) {}
+    }
+  });
+  const scanOrder = $('[data-act="scan-order"]');
+  if (scanOrder) scanOrder.onclick = () => {
+    // 先把当前填写内容存成草稿，识别完回到这里继续填
+    customerDraft = {
+      customer: $('#c-name').value,
+      contact: $('#c-contact').value,
+      department: $('#c-dept').value,
+      order: $('#c-order').value
+    };
+    openPhotoSourceSheet('order');
+  };
+
+  $$('[data-pick-customer]').forEach(btn => btn.onclick = () => {
+    const name = btn.dataset.pickCustomer;
+    const c2 = S.customers.find(x => x.name === name);
+    if (c2) {
+      $('#c-name').value = c2.name;
+      $('#c-contact').value = c2.contact || '';
+      $('#c-dept').value = c2.department || '';
+    }
+  });
+
+  $('#c-save').onclick = async () => {
+    const name = $('#c-name').value.trim();
+    if (!name) { toast('请填写客户名称'); return; }
+    const contact = $('#c-contact').value.trim();
+    const dept = $('#c-dept').value.trim();
+    const order = $('#c-order').value.trim().toUpperCase();
+    customerDraft = null;
+    await idbPut('customers', { name, contact, department: dept });
+    await loadCustomers();
+    closeSheet();
+    if (customerSheetIsNew) {
+      const visit = newVisit(name, contact, dept, order);
+      S.visits.unshift(visit);
+      await saveVisitObj(visit);
+      S.currentId = visit.id;
+      S.activeIndex = 0;
+      renderTask();
+      showView('view-task');
+    } else {
+      const v2 = currentVisit();
+      if (v2) {
+        v2.customer = name; v2.contact = contact; v2.department = dept; v2.order = order;
+        await saveVisits();
+        renderTask();
+      }
+    }
+  };
+}
+
+async function loadCustomers() {
+  S.customers = (await idbAll('customers')).sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+}
+
+/* ============================================================
+   8. 各种选择弹层
+   ============================================================ */
+function openInstrumentSheet() {
+  const r = currentRecord();
+  openSheet('<h3>仪器类型</h3><p class="desc">选择本次服务的仪器</p><div class="body">' +
+    INSTRUMENTS.map(t =>
+      '<button class="opt" data-pick-inst="' + esc(t) + '"><span class="o-main">' + esc(t) + '</span>' +
+      (r.instrumentType === t ? '<span class="check">✓</span>' : '') + '</button>'
+    ).join('<div class="divider"></div>') + '</div>');
+  $$('[data-pick-inst]').forEach(b => b.onclick = async () => {
+    r.instrumentType = b.dataset.pickInst;
+    await saveVisits();
+    closeSheet();
+    renderTabs(); renderTaskForm();
+  });
+}
+
+let pendingKind = 'photo';   // photo | serial | order | pmocr | pmserial | pmpic
+let ocrTarget = 'serial';    // serial | order：识别结果填到哪儿
+
+function openPhotoSourceSheet(kind) {
+  pendingKind = kind;
+  if (kind === 'serial' || kind === 'order') { ocrTarget = kind; try { getOcrWorker(); } catch (_) {} }
+  if (kind === 'pmserial' || kind === 'pmocr') { try { getOcrWorker(); } catch (_) {} }
+  if (kind === 'pmocr') {
+    openSheet('<h3>拍照识别</h3><p class="desc">拍名片、报价单或服务单，自动填客户名称、电话、邮箱、服务单号；本机离线识别</p>' +
+      '<div class="body">' +
+      '<button class="opt" data-src="camera"><span class="o-main">拍照识别</span></button><div class="divider"></div>' +
+      '<button class="opt" data-src="album"><span class="o-main">从相册选择</span></button>' +
+      '</div>');
+    $$('[data-src]').forEach(b => b.onclick = () => {
+      closeSheet();
+      pmDraft = pmDraft || null;
+      const input = b.dataset.src === 'camera' ? $('#file-camera') : $('#file-album');
+      input.value = '';
+      input.click();
+    });
+    return;
+  }
+  if (kind === 'pmserial') {
+    openSheet('<h3>录入模块序列号</h3><p class="desc">让铭牌上的序列号占满画面、对焦清楚，本机离线识别</p>' +
+      '<div class="body">' +
+      '<button class="opt" data-src="camera"><span class="o-main">拍照识别</span></button><div class="divider"></div>' +
+      '<button class="opt" data-src="album"><span class="o-main">从相册选择</span></button>' +
+      '</div>');
+    $$('[data-src]').forEach(b => b.onclick = () => {
+      closeSheet();
+      const input = b.dataset.src === 'camera' ? $('#file-camera') : $('#file-album');
+      input.value = '';
+      input.click();
+    });
+    return;
+  }
+  if (kind === 'pmpic') {
+    const isBefore = pmPick && pmPick.slot === 'before';
+    openSheet('<h3>添加' + (isBefore ? '维护前' : '维护后') + '照片</h3>' +
+      '<p class="desc">报告里维护前、维护后并排一行，两张大小一致</p>' +
+      '<div class="body">' +
+      '<button class="opt" data-src="camera"><span class="o-main">拍照</span></button><div class="divider"></div>' +
+      '<button class="opt" data-src="album"><span class="o-main">从相册选择</span></button>' +
+      '</div>');
+    $$('[data-src]').forEach(b => b.onclick = () => {
+      closeSheet();
+      const input = b.dataset.src === 'camera' ? $('#file-camera') : $('#file-album');
+      input.value = '';
+      input.click();
+    });
+    return;
+  }
+  if (kind === 'serial' || kind === 'order') {
+    const isOrder = kind === 'order';
+    openSheet('<h3>' + (isOrder ? '录入服务单号' : '录入仪器序列号') + '</h3>' +
+      '<p class="desc">' + (isOrder
+        ? '让服务单号那一行（或整张服务单）占满画面、对焦清楚，本机离线识别，不上传'
+        : '让铭牌上的 S/N 一行占满画面、对焦清楚，本机离线识别，不上传') + '</p>' +
+      '<div class="body">' +
+      '<button class="opt" data-src="camera"><span class="o-main">拍照识别</span></button><div class="divider"></div>' +
+      '<button class="opt" data-src="album"><span class="o-main">从相册选择' + (isOrder ? '服务单照片' : '铭牌照片') + '</span></button>' +
+      '</div><div class="sheet-foot"><button class="btn-secondary" id="serial-manual">直接在输入框手动输入</button></div>');
+  } else {
+    openSheet('<h3>添加现场照片</h3><p class="desc">拍完自动压缩，报告里两列排布</p>' +
+      '<div class="body">' +
+      '<button class="opt" data-src="camera"><span class="o-main">拍照</span></button><div class="divider"></div>' +
+      '<button class="opt" data-src="album"><span class="o-main">从相册选择（可多选）</span></button>' +
+      '</div>');
+  }
+  $$('[data-src]').forEach(b => b.onclick = () => {
+    closeSheet();
+    const input = b.dataset.src === 'camera' ? $('#file-camera') : $('#file-album');
+    input.value = '';
+    input.click();
+  });
+  const manual = $('#serial-manual');
+  if (manual) manual.onclick = () => {
+    closeSheet();
+    setTimeout(() => { const s = ocrTarget === 'order' ? $('#c-order') : $('#f-serial'); if (s) s.focus(); }, 200);
+  };
+}
+
+function openTaskMoreSheet() {
+  openSheet('<h3>这次上门</h3><div class="body">' +
+    '<button class="opt" id="more-edit"><span class="o-main">修改客户信息</span></button><div class="divider"></div>' +
+    '<button class="opt" id="more-export"><span class="o-main">导出全部数据备份</span>' +
+      '<span class="o-sub">换手机 / 清缓存前先备份</span></button><div class="divider"></div>' +
+    '<button class="opt" id="more-del"><span class="o-main" style="color:var(--red)">删除这次上门</span></button>' +
+    '</div>');
+  $('#more-edit').onclick = () => { closeSheet(); setTimeout(() => openCustomerSheet(false), 180); };
+  $('#more-export').onclick = () => { closeSheet(); exportBackup(); };
+  $('#more-del').onclick = () => {
+    closeSheet();
+    setTimeout(() => showAlert({
+      title: '删除这次上门？',
+      msg: '客户信息和 ' + (currentVisit() ? currentVisit().records.length : 0) + ' 台仪器的记录会一起删除，无法恢复。',
+      confirmText: '删除', danger: true,
+      onConfirm: async () => {
+        const id = S.currentId;
+        await removeVisit(id);
+        S.currentId = null;
+        renderHome(); showView('view-home');
+      }
+    }), 180);
+  };
+}
+
+/* ============================================================
+   9. 图片：压缩、存库
+   ============================================================ */
+function loadImgSrc(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = src;
+  });
+}
+
+async function loadImage(blob) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (_) {}
+  }
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片读取失败')); };
+    img.src = url;
+  });
+}
+
+async function downscale(blob, maxSide, quality) {
+  const img = await loadImage(blob);
+  const w0 = img.width || img.naturalWidth, h0 = img.height || img.naturalHeight;
+  const scale = Math.min(1, maxSide / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(img, 0, 0, w, h);
+  return await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', quality));
+}
+
+async function onPhotoFiles(files) {
+  const list = Array.from(files);
+  if (!list.length) return;
+  // 并行压缩，全部完成后一次性落盘刷新，避免多选时逐个等待、越加越慢
+  const results = await Promise.all(list.map(async f => {
+    try {
+      const blob = await downscale(f, 1600, 0.86);
+      const pid = uid();
+      await idbPut('photos', blob, pid);
+      S.photoUrls.set(pid, URL.createObjectURL(blob));
+      return pid;
+    } catch (e) { return null; }
+  }));
+  const ok = results.filter(Boolean);
+  const r = currentRecord();
+  if (!r) return;
+  r.photos.push(...ok);
+  await saveVisits();
+  renderTaskForm();
+  if (ok.length < list.length) toast((list.length - ok.length) + ' 张照片读取失败');
+}
+
+/* ---------- 序列号识别主流程 ---------- */
+let serialFileCache = null;
+
+async function onSerialFile(file) {
+  if (!file) return;
+  serialFileCache = file;
+  const isOrder = ocrTarget === 'order';
+  busy(isOrder ? '正在准备识别…' : '正在准备识别…', true);
+  try {
+    const img = await loadImage(file);
+    const fast = prepareCanvas(img, 1600);
+    const { cands, boxes } = await ocrCanvas(fast, '3', ocrTarget);
+    const top = cands[0] ? cands[0].score : 0;
+    unbusy();
+    if (top >= (isOrder ? 10 : 12)) { showSerialResults(cands, img); return; }
+    // 整张图认不准 → 用识别到的文字块估计位置，让用户微调后只识别这一小块
+    openCropSheet(img, boxes);
+  } catch (e) {
+    unbusy(); console.error(e);
+    showAlert({ title: '识别失败',
+      msg: '本地识别引擎没能启动（首次使用要联网下载一次模型）。也可以直接手动输入' + (isOrder ? '服务单号' : '序列号') + '。',
+      confirmText: '知道了' });
+  }
+}
+
+function showSerialResults(cands, img) {
+  const isOrder = ocrTarget === 'order';
+  const good = (cands || []).filter(c => c.score >= 3);
+  const list = good.length ? good : (cands || []).slice(0, 2);
+  const focusInput = () => {
+    const x = isOrder ? $('#c-order') : $('#f-serial');
+    if (x) x.focus();
+  };
+  if (!list.length) {
+    showAlert({
+      title: isOrder ? '没认出服务单号' : '没认出序列号',
+      msg: isOrder
+        ? '这张照片里编号那一行太模糊了。靠近一点、让那一行占满画面再拍，或者直接手动输入。'
+        : '这张照片里 S/N 那一行太模糊了。靠近一点、让这一行占满画面再拍，或者直接手动输入。',
+      cancelText: img ? '取消' : '知道了',
+      confirmText: img ? '重新框选' : '手动输入',
+      onConfirm: () => { if (img) openCropSheet(img); else focusInput(); }
+    });
+    return;
+  }
+  const cands2 = list;
+  const unsure = cands2[0].score < (isOrder ? 10 : 12) || !!cands2[0].fixed;
+  openSheet('<h3>识别结果</h3><p class="desc">' +
+    (unsure ? '不太确定，请核对后选择' : '点一条填入' + (isOrder ? '服务单号' : '序列号')) + '</p><div class="body">' +
+    cands2.map((c, i) =>
+      '<button class="opt" data-pick-serial="' + esc(c.value) + '"><span class="o-main" style="font-size:18px">' + esc(c.value) + '</span>' +
+      (i === 0 ? '<span class="check" style="font-size:13px">' + (unsure ? '可能是' : '推荐') + '</span>' : '<span class="check" style="font-size:14px">填入</span>') +
+      '</button>').join('<div class="divider"></div>') +
+    '</div><div class="sheet-foot">' +
+    (img ? '<button class="btn-secondary" id="serial-recrop">框选重识别</button>' : '') +
+    '<button class="btn-secondary" id="serial-manual2">手动输入</button></div>');
+  $$('[data-pick-serial]').forEach(b => b.onclick = async () => {
+    const value = b.dataset.pickSerial;
+    if (isOrder) {
+      // 客户表单的草稿还没保存，回填后重新打开客户信息页
+      customerDraft = Object.assign({}, customerDraft || {}, { order: value });
+      closeSheet();
+      openCustomerSheet(customerSheetIsNew, customerDraft);
+      toast('已填入 ' + value);
+      return;
+    }
+    const r = currentRecord();
+    r.serial = value;
+    await saveVisits();
+    closeSheet(); renderTaskForm();
+    toast('已填入 ' + value);
+  });
+  const rc = $('#serial-recrop');
+  if (rc) rc.onclick = () => { closeSheet(); setTimeout(() => openCropSheet(img), 160); };
+  $('#serial-manual2').onclick = () => { closeSheet(); setTimeout(focusInput, 200); };
+}
+
+/* ---------- 框选识别 ---------- */
+const cropState = { img: null, rect: null, dragging: null };
+
+function openCropSheet(img, boxes) {
+  cropState.img = img;
+  const cv = $('#cropview'), holder = $('#crop-holder'), im = $('#crop-img');
+  im.src = img.src;
+  cv.classList.add('on');
+  const band = boxes && boxes.length ? bandFromBoxes(boxes) : guessBand(img);
+  const place = () => {
+    const w = holder.clientWidth || 320;
+    im.style.width = '100%';
+    cropState.rect = { x: band.x, y: band.y, w: band.w, h: band.h };
+    paintRect();
+  };
+  if (im.complete) setTimeout(place, 30); else im.onload = () => setTimeout(place, 30);
+}
+
+function paintRect() {
+  const holder = $('#crop-holder'), r = $('#crop-rect');
+  if (!cropState.rect) return;
+  const W = holder.clientWidth, H = holder.clientHeight;
+  r.style.left = (cropState.rect.x * W) + 'px';
+  r.style.top = (cropState.rect.y * H) + 'px';
+  r.style.width = (cropState.rect.w * W) + 'px';
+  r.style.height = (cropState.rect.h * H) + 'px';
+}
+
+/* 用整图 OCR 认到的文字块反推铭牌位置：把所有文字框并起来再留点余量 */
+function bandFromBoxes(boxes) {
+  let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+  for (const b of boxes) {
+    x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+  }
+  if (x1 <= x0) return { x: 0.05, y: 0.45, w: 0.9, h: 0.12 };
+  const padX = Math.min(0.06, (x1 - x0) * 0.12), padY = Math.min(0.05, (y1 - y0) * 0.35);
+  x0 = Math.max(0, x0 - padX); y0 = Math.max(0, y0 - padY);
+  x1 = Math.min(1, x1 + padX); y1 = Math.min(1, y1 + padY);
+  return { x: x0, y: y0, w: x1 - x0, h: Math.max(0.05, y1 - y0) };
+}
+
+/* 粗略估计：找横向梯度能量最高的一条带，铭牌文字通常就是它 */
+function guessBand(img) {
+  const w = 240, h = Math.max(60, Math.round(240 * (img.naturalHeight / img.naturalWidth)));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  const rows = new Float32Array(h);
+  for (let y = 1; y < h; y++) {
+    let e = 0;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, j = ((y - 1) * w + x) * 4;
+      const a = (px[i] + px[i + 1] + px[i + 2]) / 3, b = (px[j] + px[j + 1] + px[j + 2]) / 3;
+      if (Math.abs(a - b) > 22) e += 1;
+    }
+    rows[y] = e;
+  }
+  // 平滑后取能量最高的一行作为文字带中心（高度取画面 12%）
+  let peak = Math.round(h * 0.55), best = -1;
+  const k = 2;
+  for (let y = 1; y < h - 1; y++) {
+    let sum = 0;
+    for (let d = -k; d <= k; d++) sum += rows[Math.min(h - 1, Math.max(0, y + d))];
+    if (sum > best) { best = sum; peak = y; }
+  }
+  const bandH = Math.max(10, Math.round(h * 0.12));
+  const y0 = Math.max(0, Math.min(h - bandH, peak - bandH / 2));
+  const yn = Math.max(0.16, Math.min(0.72, y0 / h));
+  return { x: 0.05, y: yn, w: 0.9, h: bandH / h };
+}
+
+function cropCanvasFromRegion(img, rect) {
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  const sx = Math.round(rect.x * nw), sy = Math.round(rect.y * nh);
+  const sw = Math.max(8, Math.round(rect.w * nw)), sh = Math.max(8, Math.round(rect.h * nh));
+  const targetW = 2400;
+  const sc = Math.max(1, Math.min(3.5, targetW / sw));
+  const cw = Math.round(sw * sc), ch = Math.round(sh * sc);
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+  return cv;
+}
+
+async function confirmCrop() {
+  const img = cropState.img;
+  if (!img) return;
+  busy('正在识别选区…', true);
+  try {
+    const cv = cropCanvasFromRegion(img, cropState.rect);
+    grayContrast(cv);
+    const first = await ocrCanvas(cv, '6', ocrTarget);
+    let cands = first.cands;
+    if (!cands.length || cands[0].score < 8) {
+      const more = await ocrCanvas(cv, '11', ocrTarget);
+      cands = mergeCands(cands, more.cands);
+    }
+    unbusy();
+    const good = cands.filter(c => c.score >= 3);
+    if (!good.length) {
+      toast('这一框没认出，把框挪准一点、贴着那一行再试');
+      return;
+    }
+    $('#cropview').classList.remove('on');
+    showSerialResults(good, img);
+  } catch (e) {
+    unbusy(); console.error(e);
+    showAlert({ title: '识别失败', msg: '本地识别引擎没能启动（首次使用要联网下载一次模型）。也可以直接手动输入' + (ocrTarget === 'order' ? '服务单号' : '序列号') + '。', confirmText: '知道了' });
+  }
+}
+
+/* ---------- 图像预处理 ---------- */
+function toCanvas(img, maxSide) {
+  const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+  const sc = Math.min(1, maxSide / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * sc)), h = Math.max(1, Math.round(h0 * sc));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, h);
+  return cv;
+}
+
+function grayContrast(cv) {
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const d = ctx.getImageData(0, 0, w, h), px = d.data;
+  const g = new Uint8ClampedArray(px.length / 4);
+  let min = 255, max = 0;
+  for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+    const v = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) | 0;
+    g[j] = v;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  const span = Math.max(1, max - min);
+  for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+    const v = ((g[j] - min) * 255) / span;
+    px[i] = px[i + 1] = px[i + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  ctx.putImageData(d, 0, 0);
+  return cv;
+}
+
+function prepareCanvas(img, maxSide) {
+  return grayContrast(toCanvas(img, maxSide));
+}
+
+function loadImage(blob) {
+  const url = URL.createObjectURL(blob);
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { img.src = img.src; res(img); };
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+/* ---------- Tesseract 引擎 ---------- */
+let ocrWorkerPromise = null;
+
+/* OCR 资源：优先用随 App 一起部署的自托管文件（国内访问快、不会被墙），失败再退回公共 CDN */
+function ocrAssetBases() {
+  const self = 'assets/ocr/';
+  const mirrorJsd = 'https://cdn.jsdmirror.com/npm/';
+  return [
+    // 1) 全部同目录自托管（内网 NAS 场景：不走外网，最快）
+    { workerPath: self + 'worker.min.js', corePath: self, langPath: self },
+    // 2) 本机文件缺失时走国内镜像
+    { workerPath: self + 'worker.min.js', corePath: mirrorJsd + 'tesseract.js-core@5.1.0',
+      langPath: mirrorJsd + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
+  ];
+}
+
+function createOcrWorker(src) {
+  return Tesseract.createWorker('eng', 1, {
+    workerPath: src.workerPath,
+    corePath: src.corePath,
+    langPath: src.langPath,
+    logger: m => {
+      const t = $('#busy-text');
+      if (!t) return;
+      if (m.status === 'recognizing text') t.textContent = '正在识别 ' + Math.round((m.progress || 0) * 100) + '%';
+      else if (m.status === 'loading language traineddata') t.textContent = '正在加载识别模型（仅首次）…';
+      else if (m.status === 'initializing api' || m.status === 'initializing tesseract') t.textContent = '正在准备识别…';
+    }
+  });
+}
+
+function getOcrWorker() {
+  if (!ocrWorkerPromise) {
+    const bases = ocrAssetBases();
+    ocrWorkerPromise = (async () => {
+      let lastErr = null;
+      for (const src of bases) {
+        try {
+          return await Promise.race([
+            createOcrWorker(src),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))
+          ]);
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('ocr init failed');
+    })().catch(err => { ocrWorkerPromise = null; throw err; });
+  }
+  return ocrWorkerPromise;
+}
+
+async function ocrCanvas(canvas, psm, mode) {
+  const worker = await getOcrWorker();
+  await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' });
+  const { data } = await worker.recognize(canvas);
+  const cands = rankCandidates(data, mode);
+  const W = canvas.width, H = canvas.height;
+  const boxes = (data.lines || [])
+    .filter(l => (l.text || '').trim().length >= 3 && l.bbox)
+    .map(l => ({ x: l.bbox.x0 / W, y: l.bbox.y0 / H, w: (l.bbox.x1 - l.bbox.x0) / W, h: (l.bbox.y1 - l.bbox.y0) / H }));
+  return { cands, boxes };
+}
+
+function mergeCands(a, b) {
+  const m = new Map();
+  for (const c of a.concat(b)) {
+    const prev = m.get(c.value);
+    if (!prev || c.score > prev.score) m.set(c.value, c);
+  }
+  const list = Array.from(m.values()).sort((x, y) => y.score - x.score);
+  const good = list.filter(c => c.score >= 4);
+  return (good.length ? good : list.slice(0, 2)).slice(0, 5);
+}
+
+/* ---------- 候选打分 ---------- */
+const OCR_KEY = /(S\s*\/?\s*N|SERIAL|SER\.?\s*(NO|#)?|序列号|序号)/i;
+const OCR_TOKEN = /[A-Za-z0-9][A-Za-z0-9\-\/#]{3,23}/g;
+const OCR_NOISE = ['AGILENT','SERIAL','SERIES','TECHNOLOGIES','MADE','CHINA','USA','DOMESTIC',
+  'FOREIGN','COMPONENTS','WARNING','CAUTION','MODEL','NUMBER','HTTP','HTTPS','WWW','THE','AND','OF',
+  'IN','FOR','WITH','THIS','ALL','GAS','CHROMATOGRAPH','SN','NO','DATE','MADEINUSA'];
+
+function fixConfusables(s) {
+  const toNum = { O: '0', I: '1', S: '5', B: '8', Z: '2', G: '6', Q: '0', D: '0' };
+  const arr = s.split('');
+  for (let i = 1; i < arr.length - 1; i++) {
+    const ch = arr[i];
+    if (toNum[ch] && /\d/.test(arr[i - 1]) && /\d/.test(arr[i + 1])) arr[i] = toNum[ch];
+  }
+  return arr.join('');
+}
+
+/* 服务单号常见形态：SO-2026-001234 / SO2026001234 / 20261212001 等 */
+const ORDER_KEY = /(SERVICE\s*ORDER|ORDER\s*(NO|#|NUMBER|ID)?|S\s*\/?\s*O\s*(NO|#)?|工单|服务单|派工单)/i;
+
+/* 服务单号里的前缀常被 OCR 认成数字（SO→S0、SI→S1）：
+   只在“开头 1~4 位的字母前缀”里把 0/1 换回 O/I，同时保留原串一起给用户选 */
+function orderVariants(up) {
+  const out = [up];
+  const m = up.match(/^([A-Z0-9]{1,4})(?=[-\/]|\d{3,})/);
+  if (m) {
+    const fix = m[1].replace(/0/g, 'O').replace(/1/g, 'I');
+    if (fix !== m[1]) out.push(fix + up.slice(m[1].length));
+  }
+  return out;
+}
+
+function rankCandidates(data, mode) {
+  const isOrder = mode === 'order';
+  const KEY = isOrder ? ORDER_KEY : OCR_KEY;
+  const lines = (data.lines && data.lines.length)
+    ? data.lines.map(l => l.text || '')
+    : String(data.text || '').split('\n');
+  const scores = new Map();
+
+  function push(token, lineHasKey, bonus) {
+    const up = String(token).toUpperCase().replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, '');
+    if (up.length < (isOrder ? 4 : 5)) return;
+    if (OCR_NOISE.indexOf(up.replace(/[^A-Z0-9]/g, '')) >= 0) return;
+    const digits = (up.match(/\d/g) || []).length;
+    const letters = (up.match(/[A-Z]/g) || []).length;
+    if (digits === 0) return;
+
+    let score = bonus || 0;
+    if (isOrder) {
+      // 服务单号：字母前缀 + 数字串、或长数字串，都算强候选
+      if (/^[A-Z]{1,4}\d{4,}[A-Z0-9\-]*$/.test(up)) score += 8;
+      else if (/^\d{7,}$/.test(up)) score += 6;
+      else if (/^[A-Z0-9]{6,24}$/.test(up) && digits >= 4) score += 4;
+      else if (digits >= 3) score += 1;
+      if (up.indexOf('-') >= 0) score += 2;
+      if (up.length >= 6 && up.length <= 22) score += 2;
+      if (up.length > 22) score -= 3;
+      if (/^\d{4}[-/.]?\d{2}[-/.]?\d{2}$/.test(up)) score -= 5;   // 纯日期不太像单号
+      if (/^\d{4}$/.test(up)) score -= 6;
+      if (lineHasKey) score += 8;
+    } else {
+      if (/^[A-Z]{2}\d{4}[A-Z]\d{3}$/.test(up)) score += 10;
+      else if (/^[A-Z]{2,3}\d{5,10}$/.test(up)) score += 8;
+      else if (/^[A-Z0-9]{8,16}$/.test(up) && letters >= 2 && digits >= 5) score += 5;
+      else if (/^[A-Z0-9\-]{6,20}$/.test(up) && digits >= 4 && letters >= 1) score += 3;
+      if (up.length >= 8 && up.length <= 16) score += 2;
+      if (up.length > 20) score -= 4;
+      if (/^\d{4}[-/.]?\d{2}$/.test(up)) score -= 9;
+      if (/^\d{4}$/.test(up)) score -= 9;
+      if (/^[A-Z]\d{4}[A-Z]$/.test(up)) score -= 6;
+      if (/^\d+$/.test(up)) score -= 4;
+      if (lineHasKey) score += 8;
+    }
+
+    const variants = isOrder ? orderVariants(up) : (fixConfusables(up) !== up ? [up, fixConfusables(up)] : [up]);
+    for (const v of variants) {
+      const isFixed = v !== up;
+      // 前缀字母纠错后的版本略加权，排在前面但仍标注“可能是”
+      const sc = score + (isFixed ? 1 : 0);
+      const prev = scores.get(v);
+      if (!prev || sc > prev.score) scores.set(v, { score: sc, fixed: isFixed });
+    }
+  }
+
+  for (const lineText of lines) {
+    const lineHasKey = KEY.test(lineText);
+    OCR_TOKEN.lastIndex = 0;
+    let m;
+    while ((m = OCR_TOKEN.exec(lineText))) push(m[0], lineHasKey, 0);
+  }
+  // 关键词后紧跟的值（OCR 常把标签和值拆到两块）
+  const flat = lines.join('  ');
+  const keyRe = isOrder
+    ? /(?:SERVICE\s*ORDER|ORDER\s*(?:NO|#|NUMBER|ID)?|S\s*\/?\s*O\s*(?:NO|#)?|工单号?|服务单号?|派工单)[\s:：#.]{0,6}([A-Za-z0-9][A-Za-z0-9\-#\/]{3,23})/gi
+    : /(?:S\s*\/?\s*N|SERIAL\s*(?:NO|#|NUMBER)?|SER\.?\s*NO|序列号)[\s:：#.]{0,6}([A-Za-z0-9][A-Za-z0-9\-#\/]{3,23})/gi;
+  let km;
+  while ((km = keyRe.exec(flat))) push(km[1], true, isOrder ? 6 : 4);
+
+  return Array.from(scores.entries())
+    .map(([value, o]) => ({ value, score: o.score, fixed: o.fixed }))
+    .sort((a, b) => b.score - a.score);
+}
+
+/* ============================================================
+   11. PDF：A4 画布排版 → jsPDF 打包
+   ============================================================ */
+const P = { W: 595, H: 842, M: 44, FOOTER: 56, S: 2 };
+const C = {
+  ink: '#111114', gray: '#7A7A80', hair: '#E3E3E8', accent: '#007AFF',
+  headFill: '#F7F7FA', headText: '#3C3C43', frame: '#EDEDF0'
+};
+const COLS = [
+  { t: '序号', w: 30 },
+  { t: '仪器类型', w: 52 },
+  { t: '仪器序列号', w: 86 },
+  { t: '使用人', w: 48 },
+  { t: '部门', w: 52 },
+  { t: '巡检内容', w: 131 },
+  { t: '后续跟进', w: 108 }
+];
+const FONT_STACK = '-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif';
+const fnt = (size, weight) => (weight ? weight + ' ' : '') + size + 'px ' + FONT_STACK;
+
+function sizeLabel(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+async function loadPhotoBitmaps(records) {
+  const map = new Map();
+  for (const r of records) {
+    for (const pid of r.photos) {
+      if (map.has(pid)) continue;
+      try {
+        const blob = await idbGet('photos', pid);
+        if (blob) map.set(pid, await createImageBitmap(blob));
+      } catch (_) {}
+    }
+  }
+  return map;
+}
+
+function renderReportPages(data) {
+  const PW = P.W, PH = P.H, M = P.M, S = P.S, FOOT = P.FOOTER;
+  const CW = PW - M * 2;
+  const pages = [];
+  let cv = null, ctx = null, y = 0;
+
+  const addPage = () => {
+    cv = document.createElement('canvas');
+    cv.width = PW * S; cv.height = PH * S;
+    ctx = cv.getContext('2d');
+    ctx.scale(S, S);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
+    ctx.textBaseline = 'alphabetic';
+    y = M;
+    pages.push(cv);
+    if (pages.length > 1) {
+      ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+      ctx.fillText('仪器巡检报告（续）', M, y + 8);
+      y += 16;
+      hline(y);
+      y += 20;
+    }
+  };
+  const newPage = () => addPage();
+
+  const wrap = (text, fontStr, maxW) => {
+    ctx.font = fontStr;
+    const out = [];
+    String(text == null ? '' : text).split('\n').forEach(par => {
+      let cur = '';
+      for (const ch of par) {
+        const test = cur + ch;
+        if (ctx.measureText(test).width <= maxW || cur === '') cur = test;
+        else { out.push(cur); cur = ch; }
+      }
+      out.push(cur);
+    });
+    return out;
+  };
+  const drawLines = (lines, x, top, lh, color, fontStr, align) => {
+    ctx.font = fontStr; ctx.fillStyle = color;
+    lines.forEach((ln, i) => {
+      const yy = top + lh * (i + 1) - (lh - 10) * 0.5;
+      if (align === 'center') {
+        ctx.textAlign = 'center';
+        ctx.fillText(ln, x, yy);
+        ctx.textAlign = 'left';
+      } else if (align === 'right') {
+        ctx.textAlign = 'right'; ctx.fillText(ln, x, yy); ctx.textAlign = 'left';
+      } else {
+        ctx.fillText(ln, x, yy);
+      }
+    });
+  };
+  const hline = (yy, color) => {
+    ctx.strokeStyle = color || C.hair; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(M, yy); ctx.lineTo(M + CW, yy); ctx.stroke();
+  };
+  const vline = (xx, y1, y2) => {
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(xx, y1); ctx.lineTo(xx, y2); ctx.stroke();
+  };
+
+  /* ---- 抬头 ---- */
+  addPage();
+  ctx.fillStyle = C.accent; ctx.fillRect(M, y, 26, 3);
+  y += 14;
+  ctx.font = fnt(22, '700'); ctx.fillStyle = C.ink;
+  ctx.fillText('仪器巡检报告', M, y + 16);
+  ctx.font = fnt(9); ctx.fillStyle = C.gray; ctx.textAlign = 'right';
+  ctx.fillText(data.generatedAt, PW - M, y + 16);
+  ctx.textAlign = 'left';
+  y += 30;
+  hline(y);
+  y += 14;
+
+  /* ---- 客户信息 ---- */
+  const info = [
+    ['客户名称', data.customer || '—'],
+    ['联系人', data.contact || '—'],
+    ['部门', data.department || '—'],
+    ['服务单号', data.order || '—'],
+    ['巡检日期', data.visitDate],
+    ['巡检台数', data.tableCount + ' 台']
+  ];
+  info.forEach((row, i) => {
+    const lines = wrap(row[1], fnt(12.5), CW - 86);
+    const rowH = Math.max(lines.length * 17, 14) + 18;
+    if (y + rowH > PH - FOOT) { newPage(); }
+    drawLines([row[0]], M, y + 5, 14, C.gray, fnt(10.5));
+    drawLines(lines, M + 86, y + 2, 17, C.ink, fnt(12.5));
+    y += rowH;
+    if (i !== info.length - 1) hline(y);
+  });
+  y += 8;
+
+  /* ---- 记录表 ---- */
+  const PAD = 5, LH = 12;
+
+  const drawTableHeader = () => {
+    if (y + 30 > PH - FOOT) newPage();
+    const top = y;
+    ctx.fillStyle = C.headFill; ctx.fillRect(M, top, CW, 26);
+    let x = M;
+    COLS.forEach(col => {
+      ctx.font = fnt(8.5, '600');
+      const lines = wrap(col.t, fnt(8.5, '600'), col.w - PAD * 2);
+      const th = lines.length * 11;
+      drawLines(lines, x + col.w / 2, top + (26 - th) / 2, 11, C.headText, fnt(8.5, '600'), 'center');
+      x += col.w;
+    });
+    y = top + 26;
+    hline(y);
+    // 竖线
+    let vx = M;
+    for (let i = 0; i < COLS.length; i++) { vline(vx, top, y); vx += COLS[i].w; }
+    vline(vx, top, y);
+  };
+
+  drawTableHeader();
+
+  data.rows.forEach(row => {
+    const cellLines = row.map((txt, i) => wrap(txt, fnt(8.5), COLS[i].w - PAD * 2));
+    const need = Math.max.apply(null, cellLines.map(l => l.length)) * LH + PAD * 2;
+    const rowH = Math.max(need, 24);
+    if (y + rowH > PH - FOOT) {
+      newPage();
+      drawTableHeader();
+    }
+    const top = y;
+    let x = M;
+    cellLines.forEach((lines, i) => {
+      if (i === 0) drawLines(lines, x + COLS[i].w / 2, top + PAD, LH, C.ink, fnt(8.5), 'center');
+      else drawLines(lines, x + PAD, top + PAD, LH, C.ink, fnt(8.5));
+      x += COLS[i].w;
+    });
+    y = top + rowH;
+    hline(y);
+    let vx = M;
+    for (let i = 0; i < COLS.length; i++) { vline(vx, top, y); vx += COLS[i].w; }
+    vline(vx, top, y);
+  });
+  y += 10;
+
+  /* ---- 照片附录 ---- */
+  if (data.photoGroups.length) {
+    const rowH = (CW - 8 * 3) / 4 * 0.75 + 18;   // 一行照片（含图注）的高度
+    if (y + 30 + 16 + rowH > PH - FOOT) newPage();
+    y += 6;
+    ctx.font = fnt(13, '600'); ctx.fillStyle = C.ink;
+    ctx.fillText('附：现场照片', M, y + 10);
+    y += 18;
+
+    data.photoGroups.forEach(group => {
+      const gap = 8;
+      const perRow = 4;
+      const cellW = (CW - gap * (perRow - 1)) / perRow;
+      const cellH = cellW * 0.75;
+      // 组标题跟下面第一行照片绑在一起，标题不单独留在页底
+      if (y + 16 + cellH + 18 + gap > PH - FOOT && y > M + 60) newPage();
+      ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+      ctx.fillText(group.label, M, y + 10);
+      y += 16;
+
+      for (let i = 0; i < group.photos.length; i++) {
+        const col = i % perRow;
+        if (col === 0 && y + cellH + 18 > PH - FOOT && i > 0) newPage();
+        const left = M + col * (cellW + gap);
+        const top = y;
+        ctx.fillStyle = '#F7F7FA';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
+        ctx.fill();
+
+        const bmp = group.photos[i];
+        if (bmp) {
+          const sc = Math.min(cellW / bmp.width, cellH / bmp.height);
+          const dw = bmp.width * sc, dh = bmp.height * sc;
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
+          ctx.clip();
+          ctx.drawImage(bmp, left + (cellW - dw) / 2, top + (cellH - dh) / 2, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.font = fnt(8); ctx.fillStyle = C.gray;
+          ctx.fillText('无法读取', left + 6, top + cellH / 2);
+        }
+        ctx.font = fnt(8.5); ctx.fillStyle = C.gray;
+        ctx.fillText('照片 ' + (i + 1), left + 2, top + cellH + 11);
+
+        if (col === perRow - 1 || i === group.photos.length - 1) y = top + cellH + 18 + gap;
+      }
+      y += 6;
+    });
+  }
+
+  /* ---- 签字确认 ---- */
+  if (data.signatures && (data.signatures.customer || data.signatures.engineer)) {
+    const boxH = 56;
+    const needH = 8 + 14 + 16 + boxH + 18;
+    if (y + needH > PH - FOOT) newPage();
+    const seg = (x1, yy, x2) => {
+      ctx.strokeStyle = C.hair; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.stroke();
+    };
+    y += 8;
+    hline(y);
+    y += 14;
+    ctx.font = fnt(13, '600'); ctx.fillStyle = C.ink;
+    ctx.fillText('签字确认', M, y + 9);
+    y += 16;
+
+    const gGap = 28;
+    const colW = (CW - gGap) / 2;
+    const cells = [
+      { key: 'customer', label: '客户签字', x: M },
+      { key: 'engineer', label: '工程师签字', x: M + colW + gGap }
+    ];
+    cells.forEach(c => {
+      const s = data.signatures[c.key];
+      if (s && s.img) {
+        const sc = Math.min(colW / s.img.width, boxH / s.img.height);
+        const dw = s.img.width * sc, dh = s.img.height * sc;
+        ctx.drawImage(s.img, c.x + (colW - dw) / 2, y + (boxH - dh), dw, dh);
+      }
+      seg(c.x, y + boxH, c.x + colW);
+      ctx.font = fnt(9); ctx.fillStyle = C.gray;
+      ctx.fillText(c.label, c.x, y + boxH + 13);
+      const dateTxt = '日期：' + ((s && s.date) ? s.date : '—');
+      ctx.textAlign = 'right';
+      ctx.fillText(dateTxt, c.x + colW, y + boxH + 12);
+      ctx.textAlign = 'left';
+    });
+    y += boxH + 18;
+  }
+
+  /* ---- 页脚 ---- */
+  pages.forEach((page, i) => {
+    const c2 = page.getContext('2d');
+    c2.save();
+    if (c2.setTransform) c2.setTransform(1, 0, 0, 1, 0, 0);
+    c2.scale(S, S);
+    c2.font = fnt(9); c2.fillStyle = C.gray;
+    c2.strokeStyle = C.hair; c2.lineWidth = 0.7;
+    c2.beginPath(); c2.moveTo(M, PH - 36); c2.lineTo(PW - M, PH - 36); c2.stroke();
+    c2.fillText('仪器巡检报告 · 现场服务记录', M, PH - 21);
+    c2.textAlign = 'right';
+    c2.fillText('第 ' + (i + 1) + ' 页 / 共 ' + pages.length + ' 页', PW - M, PH - 21);
+    c2.textAlign = 'left';
+    c2.restore();
+  });
+
+  return pages;
+}
+
+async function buildPDF(visit, records) {
+  const bitmaps = await loadPhotoBitmaps(records);
+  const rows = records.map((r, i) => {
+    const insp = r.inspections.map(x => x.trim()).filter(Boolean)
+      .map((x, j) => (j + 1) + '. ' + x).join('\n');
+    return [
+      String(i + 1),
+      r.instrumentType || '—',
+      r.serial || '—',
+      r.operatorName || '—',
+      r.department || '—',
+      insp || '—',
+      (r.followUp || '').trim() || '—'
+    ];
+  });
+  const photoGroups = [];
+  records.forEach((r, i) => {
+    const ph = r.photos.map(p => bitmaps.get(p)).filter(Boolean);
+    if (ph.length) {
+      photoGroups.push({ label: (i + 1) + '  ' + (r.instrumentType || '仪器') + ' · 序列号 ' + (r.serial || '—'), photos: ph });
+    }
+  });
+
+  const data = {
+    customer: visit.customer,
+    order: visit.order || '',
+    contact: visit.contact,
+    department: visit.department,
+    visitDate: fmtDateCN(visit.createdAt),
+    generatedAt: fmtDateTime(Date.now()),
+    tableCount: records.length,
+    rows: rows,
+    photoGroups: photoGroups
+  };
+
+  // 签名图（dataURL）转成可绘制的 Image
+  const sigs = {};
+  for (const key of ['customer', 'engineer']) {
+    const g = (visit.signatures || {})[key];
+    if (g && g.img) {
+      try { sigs[key] = { img: await loadImgSrc(g.img), date: g.date || '' }; } catch (_) {}
+    }
+  }
+  data.signatures = sigs;
+
+  const pages = renderReportPages(data);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  pages.forEach((c, i) => {
+    if (i > 0) doc.addPage();
+    doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595.28, 841.89);
+  });
+  const blob = doc.output('blob');
+  const safeCustomer = (visit.customer || '客户').replace(/[\\/:*?"<>|\s]/g, '');
+  const fileName = '巡检报告_' + safeCustomer + '_' + fmtDateShort(visit.createdAt) + '.pdf';
+
+  return {
+    blob: blob,
+    fileName: fileName,
+    pageCount: pages.length,
+    sizeLabel: sizeLabel(blob.size),
+    previews: pages.map(c => c.toDataURL('image/jpeg', 0.8))
+  };
+}
+
+/** 把报告的每一页都铺在结果页里，上下滑动就能从第 1 页看到最后一页。 */
+function renderPreview(list) {
+  const box = $('#preview-list');
+  if (!box) return;
+  const pages = list || [];
+  box.innerHTML = pages.map((src, i) =>
+    '<div class="preview-page">' +
+      '<div class="preview-card"><img src="' + src + '" alt="第 ' + (i + 1) + ' 页"></div>' +
+      '<div class="preview-cap">第 ' + (i + 1) + ' 页 / 共 ' + pages.length + ' 页</div>' +
+    '</div>').join('');
+}
+
+/* ============================================================
+   11.5 手写签名
+   ============================================================ */
+
+/** 把签名画布裁到墨迹范围，去掉大片白边，报告里更紧凑。 */
+/**
+ * 手写画板：笔迹按 0~1 归一化保存，画板放大/缩小时按比例重绘，不会丢笔迹。
+ */
+function initSigPad(cv) {
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const INK = '#111114';
+  const strokes = [];   // [{pts:[[nx,ny], …]}]
+  let cur = null;
+  let bg = null;        // 旧签名底图
+  let raf = 0;
+
+  function paint() {
+    raf = 0;
+    const w = Math.round(cv.clientWidth || 150);
+    const h = Math.round(cv.clientHeight || 150);
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr; cv.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+
+    if (bg) {
+      const pad = Math.min(14, w * 0.05);
+      const sc = Math.min((w - pad * 2) / bg.width, (h - pad * 2) / bg.height);
+      const dw = bg.width * sc, dh = bg.height * sc;
+      ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const all = cur ? strokes.concat([cur]) : strokes;
+    all.forEach(st => {
+      const pts = st.pts;
+      if (!pts.length) return;
+      const x0 = pts[0][0] * w, y0 = pts[0][1] * h;
+      if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.arc(x0, y0, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+      ctx.stroke();
+    });
+  }
+
+  function request() { if (!raf) raf = requestAnimationFrame(paint); }
+
+  function local(e) {
+    const r = cv.getBoundingClientRect();
+    const w = r.width || 1, h = r.height || 1;
+    return [
+      Math.min(1, Math.max(0, (e.clientX - r.left) / w)),
+      Math.min(1, Math.max(0, (e.clientY - r.top) / h))
+    ];
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    cur = { pts: [local(e)] };
+    request();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!cur) return;
+    e.preventDefault();
+    cur.pts.push(local(e));
+    request();
+  });
+  const stop = () => {
+    if (!cur) return;
+    if (cur.pts.length) strokes.push(cur);
+    cur = null;
+    request();
+  };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cv.addEventListener(t, stop));
+
+  return {
+    /** 旧签名当底图显示，方便只改日期。 */
+    setBg(src) {
+      const im = new Image();
+      im.onload = () => { bg = im; request(); };
+      im.src = src;
+    },
+    resize() { request(); },
+    clear() { strokes.length = 0; cur = null; bg = null; request(); },
+    hasInk() { return strokes.length > 0; },
+    /** 裁到笔迹范围导出 PNG；没笔迹返回 ''。 */
+    data() {
+      const ink = strokes.filter(st => st.pts.length);
+      if (!ink.length) return '';
+      let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+      ink.forEach(st => st.pts.forEach(p => {
+        if (p[0] < x0) x0 = p[0];
+        if (p[0] > x1) x1 = p[0];
+        if (p[1] < y0) y0 = p[1];
+        if (p[1] > y1) y1 = p[1];
+      }));
+      const pad = 0.02;
+      x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+      x1 = Math.min(1, x1 + pad); y1 = Math.min(1, y1 + pad);
+      const bw = Math.max(0.02, x1 - x0);
+      const bh = Math.max(0.02, y1 - y0);
+      const outW = 640;
+      const outH = Math.max(48, Math.round(outW * bh / bw));
+      const m = 10;
+      const cvOut = document.createElement('canvas');
+      cvOut.width = outW + m * 2;
+      cvOut.height = outH + m * 2;
+      const c2 = cvOut.getContext('2d');
+      c2.fillStyle = '#fff';
+      c2.fillRect(0, 0, cvOut.width, cvOut.height);
+      c2.strokeStyle = INK;
+      c2.fillStyle = INK;
+      c2.lineWidth = Math.max(2.6, 2.4 * outW / (bw * (cv.clientWidth || 200)));
+      c2.lineCap = 'round';
+      c2.lineJoin = 'round';
+      ink.forEach(st => {
+        const pts = st.pts.map(p => [
+          m + (p[0] - x0) * outW / bw,
+          m + (p[1] - y0) * outW / bw
+        ]);
+        if (pts.length === 1) {
+          c2.beginPath();
+          c2.arc(pts[0][0], pts[0][1], c2.lineWidth * 0.7, 0, Math.PI * 2);
+          c2.fill();
+          return;
+        }
+        c2.beginPath();
+        c2.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) c2.lineTo(pts[i][0], pts[i][1]);
+        c2.stroke();
+      });
+      return cvOut.toDataURL('image/png');
+    }
+  };
+}
+
+function isoToday() {
+  const d = new Date();
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function cnDate(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso || '';
+  return m[1] + '年' + (+m[2]) + '月' + (+m[3]) + '日';
+}
+
+let signPads = null;
+
+/** 生成报告前的签名步骤：左客户、右工程师，各带日期，可放大、也可跳过。 */
+function openSignSheet(visitId, from) {
+  const v = S.visits.find(x => x.id === visitId);
+  if (!v) return;
+  const saved = v.signatures || {};
+  const today = isoToday();
+  const cell = (key, label, dateValue) =>
+    '<div class="sig-cell">' +
+      '<div class="sig-lab"><span>' + label + '</span>' +
+        '<button class="sig-zoom" data-zoom="' + key + '">放大</button></div>' +
+      '<canvas class="sig-pad" id="sig-' + key + '"></canvas>' +
+      '<div class="sig-foot">' +
+        '<button class="sig-clear" data-clear="' + key + '">清除</button>' +
+        '<input type="date" id="sig-date-' + key + '" value="' + dateValue + '">' +
+      '</div>' +
+    '</div>';
+
+  openSheet('<h3>签名确认</h3><p class="desc">签名可选：签了会印到报告末尾，不签也能直接生成</p>' +
+    '<div class="body" style="padding:0 16px 6px">' +
+      '<div class="sig-row" id="sig-row">' +
+        cell('customer', '客户签名', (saved.customer && saved.customer.dateIso) || today) +
+        cell('engineer', '工程师签名', (saved.engineer && saved.engineer.dateIso) || today) +
+      '</div>' +
+    '</div>' +
+    '<div class="sheet-foot"><div class="sig-foot-row">' +
+      '<button class="btn-skip" id="sig-skip">跳过</button>' +
+      '<button class="btn-primary" id="sig-save">确认并生成报告</button>' +
+    '</div></div>');
+
+  // 画布要等布局完成后再量尺寸
+  setTimeout(() => {
+    signPads = {
+      customer: initSigPad($('#sig-customer')),
+      engineer: initSigPad($('#sig-engineer'))
+    };
+    ['customer', 'engineer'].forEach(k => {
+      const img = saved[k] && saved[k].img;
+      if (img) signPads[k].setBg(img);
+    });
+  }, 200);
+
+  $$('[data-clear]').forEach(b => b.onclick = () => {
+    const k = b.dataset.clear;
+    if (signPads && signPads[k]) signPads[k].clear();
+  });
+
+  // 放大 / 缩小签名板
+  $$('[data-zoom]').forEach(b => b.onclick = () => {
+    if (!signPads) return;
+    const row = $('#sig-row');
+    const big = row.classList.toggle('big');
+    $$('[data-zoom]').forEach(x => { x.textContent = big ? '缩小' : '放大'; });
+    requestAnimationFrame(() => {
+      signPads.customer.resize();
+      signPads.engineer.resize();
+      const p = $('#sig-customer');
+      if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
+  $('#sig-skip').onclick = () => {
+    closeSheet();
+    setTimeout(() => generate(visitId, from, true), 120);
+  };
+
+  $('#sig-save').onclick = () => {
+    if (!signPads) return;
+    const cImg = signPads.customer.data();
+    const eImg = signPads.engineer.data();
+    const cDate = $('#sig-date-customer').value || today;
+    const eDate = $('#sig-date-engineer').value || today;
+    const has = cImg || eImg || (saved.customer && saved.customer.img);
+    const next = {};
+    const cFinal = cImg || (saved.customer && saved.customer.img) || '';
+    const eFinal = eImg || (saved.engineer && saved.engineer.img) || '';
+    if (cFinal) next.customer = { img: cFinal, dateIso: cDate, date: cnDate(cDate) };
+    if (eFinal) next.engineer = { img: eFinal, dateIso: eDate, date: cnDate(eDate) };
+    v.signatures = (next.customer || next.engineer) ? next : null;
+    saveVisits().then(() => {
+      closeSheet();
+      setTimeout(() => generate(visitId, from, true), 120);
+    });
+    if (!has) return;
+  };
+}
+
+/* ============================================================
+   11.8 PM（预防性维护）
+   ============================================================ */
+
+function newPmItem() {
+  return { id: uid(), title: '', before: '', after: '' };
+}
+
+function newPm(customer, contact, phone, email, order) {
+  return {
+    id: uid(),
+    customer: customer || '',
+    contact: contact || '',
+    phone: phone || '',
+    email: email || '',
+    order: order || '',
+    createdAt: Date.now(),
+    instrumentType: '',
+    modules: [''],
+    items: [newPmItem()]
+  };
+}
+
+const currentPm = () => S.pms.find(x => x.id === S.currentPmId) || null;
+
+async function savePm() {
+  const pm = currentPm();
+  if (pm) await idbPut('pms', JSON.parse(JSON.stringify(pm)));
+}
+
+async function removePm(id) {
+  const pm = S.pms.find(x => x.id === id);
+  if (pm) for (const it of pm.items) {
+    if (it.before) await idbDel('photos', it.before);
+    if (it.after) await idbDel('photos', it.after);
+  }
+  await idbDel('pms', id);
+  S.pms = S.pms.filter(x => x.id !== id);
+}
+
+/* ---------- PM 客户信息 ---------- */
+let pmSheetIsNew = false;
+let pmDraft = null;
+let pmOcrField = '';        // customer | contact | phone | email | order
+
+function openPmCustomerSheet(isNew, draft) {
+  pmSheetIsNew = isNew;
+  if (draft !== undefined) pmDraft = draft;
+  const pm = currentPm();
+  const c = pmDraft ? pmDraft
+    : ((!isNew && pm) ? pm : { customer: '', contact: '', phone: '', email: '', order: '' });
+
+  const row = (id, lab, val, ph, extra) =>
+    '<div class="row"><span class="lab">' + lab + '</span>' +
+      '<input id="' + id + '" value="' + esc(val || '') + '" placeholder="' + ph + '" autocomplete="off">' +
+      (extra || '') + '</div>';
+  const scan = kind => '<button class="mini-link" data-pmscan="' + kind + '">识别</button>';
+
+  openSheet(
+    '<h3>' + (isNew ? '新建 PM' : '客户信息') + '</h3>' +
+    '<p class="desc">预防性维护：每个客户一条 PM 记录，字段可手填，也可拍照识别</p>' +
+    '<div class="body" style="padding:0 16px 6px">' +
+      '<button class="pm-add" id="pm-ocr-all" style="margin-bottom:10px">拍照识别客户信息（一张照片自动填）</button>' +
+      '<div class="group" style="margin:0">' +
+        row('c-name', '客户名称', c.customer, '如：青岛某检测公司', scan('customer')) +
+        row('c-contact', '联系人', c.contact, '选填', scan('contact')) +
+        row('c-phone', '电话', c.phone, '手机或座机', scan('phone')) +
+        row('c-email', '邮箱', c.email, 'name@company.com', scan('email')) +
+        row('c-order', '服务单号', c.order, 'Service Order', scan('order')) +
+      '</div>' +
+    '</div>' +
+    '<div class="sheet-foot"><button class="btn-primary" id="pm-save">' +
+      (isNew ? '下一步：填写 PM 内容' : '保存') + '</button></div>'
+  );
+  setTimeout(() => { const n = $('#c-name'); if (n && isNew) n.focus(); }, 260);
+
+  const keepDraft = () => {
+    pmDraft = {
+      customer: $('#c-name').value,
+      contact: $('#c-contact').value,
+      phone: $('#c-phone').value,
+      email: $('#c-email').value,
+      order: $('#c-order').value
+    };
+  };
+
+  $$('[data-pmscan]').forEach(b => b.onclick = () => {
+    keepDraft();
+    pmOcrField = b.dataset.pmscan;
+    openPhotoSourceSheet('pmocr');
+  });
+
+  $('#pm-ocr-all').onclick = () => {
+    keepDraft();
+    pmOcrField = 'all';
+    openPhotoSourceSheet('pmocr');
+  };
+
+  $('#pm-save').onclick = async () => {
+    const name = $('#c-name').value.trim();
+    if (!name) { toast('请填写客户名称'); return; }
+    const v2 = {
+      customer: name,
+      contact: $('#c-contact').value.trim(),
+      phone: $('#c-phone').value.trim(),
+      email: $('#c-email').value.trim(),
+      order: $('#c-order').value.trim().toUpperCase()
+    };
+    pmDraft = null;
+    await idbPut('customers', { name, contact: v2.contact, department: '' });
+    await loadCustomers();
+    closeSheet();
+    if (pmSheetIsNew) {
+      const pmNew = newPm(v2.customer, v2.contact, v2.phone, v2.email, v2.order);
+      S.pms.unshift(pmNew);
+      await idbPut('pms', JSON.parse(JSON.stringify(pmNew)));
+      S.currentPmId = pmNew.id;
+      renderPM();
+      showView('view-pm');
+    } else {
+      const cur = currentPm();
+      if (cur) {
+        Object.assign(cur, v2);
+        await savePm();
+        renderPM();
+      }
+    }
+  };
+}
+
+/** PM 里的拍照识别：文字类字段用正则抓，单号复用打分器。 */
+async function onPmOcrFile(file) {
+  if (!file) return;
+  busy('正在识别…', true);
+  try {
+    const img = await loadImage(file);
+    const cv = prepareCanvas(img, 1600);
+    const worker = await getOcrWorker();
+    await worker.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' });
+    const { data } = await worker.recognize(cv);
+    const text = String(data.text || '');
+    unbusy();
+
+    const got = {};
+    const email = (text.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/) || [])[0];
+    if (email) got.email = email.replace(/\s+/g, '');
+    const phone = (text.match(/\b1[3-9]\d{9}\b/) || text.match(/\b0\d{2,3}[-\s]?\d{7,8}\b/) ||
+      text.match(/\b\d{3,4}[-\s]\d{7,8}\b/) || [])[0];
+    if (phone) got.phone = phone.replace(/\s+/g, '');
+
+    const orderCands = rankCandidates(data, 'order');
+    if (orderCands.length) got.order = orderCands[0].value;
+
+    const lines = text.split('\n').map(x => x.trim()).filter(Boolean);
+    const comp = lines.find(l => /(公司|集团|有限|医院|大学|学院|中心|检测|研究院|实验室)/.test(l) && l.length <= 24);
+    if (comp) got.customer = comp.replace(/\s+/g, '');
+    const person = lines.find(l => /^(联系人|姓名)[:：\s]/.test(l));
+    if (person) got.contact = person.replace(/^(联系人|姓名)[:：\s]*/, '');
+    else if (/联系人/.test(text)) {
+      const m = text.match(/联系人[:：\s]*([\u4e00-\u9fa5]{2,4})/);
+      if (m) got.contact = m[1];
+    }
+
+    const field = pmOcrField;
+    const pick = k => (field === 'all' || field === k) && got[k];
+    const draft = pmDraft || {};
+    if (pick('customer')) draft.customer = got.customer;
+    if (pick('contact')) draft.contact = got.contact;
+    if (pick('phone')) draft.phone = got.phone;
+    if (pick('email')) draft.email = got.email;
+    if (pick('order')) draft.order = got.order;
+    pmDraft = draft;
+
+    const filled = ['customer', 'contact', 'phone', 'email', 'order'].filter(k => pick(k));
+    const none = filled.length === 0;
+    pmDraft = draft;
+    openPmCustomerSheet(pmSheetIsNew, draft);
+    if (none) toast('没识别出内容，请重拍或手动输入');
+    else toast('已填入：' + filled.map(k => ({ customer: '客户名称', contact: '联系人', phone: '电话', email: '邮箱', order: '服务单号' })[k]).join('、'));
+  } catch (e) {
+    unbusy(); console.error(e);
+    toast('识别失败，请重试或手动输入');
+  }
+}
+
+/* ---------- PM 主表单 ---------- */
+function renderPM() {
+  const pm = currentPm();
+  if (!pm) { showView('view-home'); return; }
+  $('#pm-title').textContent = pm.customer || 'PM';
+  $('#pm-meta-txt').textContent = [
+    pm.contact, pm.phone, pm.email, pm.order ? 'SO ' + pm.order : ''
+  ].filter(Boolean).join(' · ') + '　' + fmtDateShort(pm.createdAt);
+
+  const html = [];
+
+  /* 仪器类型 */
+  html.push('<div class="sec-title">仪器</div><div class="group">');
+  html.push('<button class="row" data-pm-act="pick-inst" style="width:100%;text-align:left">' +
+    '<span class="lab">仪器类型</span>' +
+    '<span class="val' + (pm.instrumentType ? '' : ' empty-val') + '">' + esc(pm.instrumentType || '请选择') + '</span>' +
+    '<span class="chev">›</span></button>');
+  html.push('</div>');
+
+  /* 模块序列号 */
+  html.push('<div class="sec-title">模块序列号</div><div class="group">');
+  pm.modules.forEach((m, i) => {
+    html.push('<div class="row pm-serial-row"><span class="lab">模块 ' + (i + 1) + '</span>' +
+      '<input data-mod="' + i + '" value="' + esc(m) + '" placeholder="输入或拍照识别" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+      '<button class="mini-link" data-pm-act="scan-mod" data-i="' + i + '">拍照</button>' +
+      (pm.modules.length > 1 ? '<button class="mini-link" data-pm-act="del-mod" data-i="' + i + '" style="color:var(--red)">删</button>' : '') +
+      '</div>');
+  });
+  html.push('<button class="pm-add" data-pm-act="add-mod">＋ 添加模块序列号</button>');
+  html.push('</div>');
+
+  /* 维护前后对比 */
+  html.push('<div class="sec-title">维护前后对比</div>');
+  html.push(pm.items.map((it, i) => {
+    const slot = (key, lab) => {
+      const pid = it[key];
+      const url = pid ? S.photoUrls.get(pid) : '';
+      return '<div class="pm-slot" data-pm-act="pick-photo" data-i="' + i + '" data-slot="' + key + '">' +
+        (url ? '<img src="' + url + '" alt="">' : lab) +
+        '<div class="pm-slot-lab">' + lab + '</div>' +
+        (url ? '<button class="pm-slot-x" data-pm-act="del-photo" data-i="' + i + '" data-slot="' + key + '">×</button>' : '') +
+        '</div>';
+    };
+    return '<div class="pm-item-box">' +
+      '<div class="pm-item-head">' +
+        '<span class="pm-idx">' + (i + 1) + '</span>' +
+        '<input class="pm-title-input" data-title="' + i + '" value="' + esc(it.title) + '" placeholder="标题，如：质谱降温风扇">' +
+        (pm.items.length > 1 ? '<button class="pm-del" data-pm-act="del-item" data-i="' + i + '">删除</button>' : '') +
+      '</div>' +
+      '<div class="pm-slots">' + slot('before', '维护前') + slot('after', '维护后') + '</div>' +
+      '</div>';
+  }).join(''));
+  html.push('<button class="pm-add" data-pm-act="add-item">＋ 添加一个对比项</button>');
+
+  $('#pm-form').innerHTML = html.join('');
+  bindPmForm();
+}
+
+function bindPmForm() {
+  const pm = currentPm();
+  if (!pm) return;
+
+  $$('[data-mod]').forEach(inp => {
+    inp.oninput = e => {
+      pm.modules[+e.target.dataset.mod] = e.target.value.toUpperCase();
+      if (e.target.value !== e.target.value.toUpperCase()) e.target.value = e.target.value.toUpperCase();
+      savePm();
+    };
+  });
+  $$('[data-title]').forEach(inp => {
+    inp.oninput = e => { pm.items[+e.target.dataset.title].title = e.target.value; savePm(); };
+  });
+
+  $$('[data-pm-act]').forEach(el => {
+    const act = el.dataset.pmAct;
+    el.onclick = async () => {
+      const i = el.dataset.i === undefined ? -1 : +el.dataset.i;
+      if (act === 'pick-inst') {
+        openSheet('<h3>仪器类型</h3><p class="desc">选择本次 PM 的仪器</p><div class="body">' +
+          INSTRUMENTS.map(t => '<button class="opt" data-pm-inst="' + esc(t) + '">' +
+            '<span class="o-main">' + esc(t) + '</span>' +
+            (pm.instrumentType === t ? '<span class="check">✓</span>' : '') + '</button>')
+            .join('<div class="divider"></div>') + '</div>');
+        $$('[data-pm-inst]').forEach(b => b.onclick = async () => {
+          pm.instrumentType = b.dataset.pmInst;
+          await savePm(); closeSheet(); renderPM();
+        });
+      } else if (act === 'add-mod') {
+        pm.modules.push('');
+        await savePm(); renderPM();
+      } else if (act === 'del-mod') {
+        pm.modules.splice(i, 1);
+        if (!pm.modules.length) pm.modules.push('');
+        await savePm(); renderPM();
+      } else if (act === 'scan-mod') {
+        pmModIndex = i;
+        openPhotoSourceSheet('pmserial');
+      } else if (act === 'add-item') {
+        pm.items.push(newPmItem());
+        await savePm(); renderPM();
+        setTimeout(() => {
+          const box = $('#pm-form');
+          if (box) box.scrollTop = box.scrollHeight;
+        }, 50);
+      } else if (act === 'del-item') {
+        const it = pm.items[i];
+        if (it.before) await idbDel('photos', it.before);
+        if (it.after) await idbDel('photos', it.after);
+        pm.items.splice(i, 1);
+        await savePm(); renderPM();
+      } else if (act === 'pick-photo') {
+        pmPick = { index: i, slot: el.dataset.slot };
+        openPhotoSourceSheet('pmpic');
+      } else if (act === 'del-photo') {
+        const it = pm.items[i];
+        if (it[el.dataset.slot]) {
+          await idbDel('photos', it[el.dataset.slot]);
+          it[el.dataset.slot] = '';
+          await savePm(); renderPM();
+        }
+      }
+    };
+  });
+}
+
+/** PM 模块序列号识别：给出候选让用户点选。 */
+async function onPmSerialFile(file) {
+  if (!file) return;
+  busy('正在识别…', true);
+  try {
+    const img = await loadImage(file);
+    const cv = prepareCanvas(img, 1600);
+    const { cands } = await ocrCanvas(cv, '3', 'serial');
+    unbusy();
+    const list = (cands || []).slice(0, 5);
+    if (!list.length) { toast('没识别出序列号，请手动输入'); return; }
+    openSheet('<h3>选择模块序列号</h3><p class="desc">点一下填入，识别不对就手动改</p><div class="body">' +
+      list.map((c, i) => '<button class="opt" data-pmser="' + i + '"><span class="o-main">' + esc(c.value) + '</span></button>')
+        .join('<div class="divider"></div>') + '</div>');
+    $$('[data-pmser]').forEach(b => b.onclick = async () => {
+      const pm = currentPm();
+      if (!pm) return;
+      const i = pmModIndex >= 0 ? pmModIndex : pm.modules.length - 1;
+      pm.modules[i] = list[+b.dataset.pmser].value;
+      await savePm();
+      closeSheet();
+      renderPM();
+    });
+  } catch (e) {
+    unbusy(); console.error(e);
+    toast('识别失败，请手动输入');
+  }
+}
+
+let pmPick = null;       // {index, slot}
+let pmModIndex = -1;
+
+/** PM 一组照片（维护前/维护后）：只取第一张。 */
+async function onPmPicFiles(files) {
+  const f = files && files[0];
+  if (!f || !pmPick) return;
+  const pm = currentPm();
+  if (!pm) return;
+  busy('正在处理照片…', true);
+  try {
+    const blob = await downscale(f, 1600, 0.86);
+    const pid = uid();
+    await idbPut('photos', blob, pid);
+    S.photoUrls.set(pid, URL.createObjectURL(blob));
+    const it = pm.items[pmPick.index];
+    if (!it) return;
+    if (it[pmPick.slot]) { runCatchingDelete(it[pmPick.slot]); }
+    it[pmPick.slot] = pid;
+    await savePm();
+    unbusy();
+    renderPM();
+  } catch (e) {
+    unbusy(); toast('照片读取失败');
+  }
+}
+function runCatchingDelete(pid) { try { idbDel('photos', pid); } catch (_) {} }
+
+/* ---------- PM 报告排版 ---------- */
+function renderPmPages(data) {
+  const PW = P.W, PH = P.H, M = P.M, SC = P.S, FOOT = P.FOOTER;
+  const CW = PW - M * 2;
+  const pages = [];
+  let cv = null, ctx = null, y = 0;
+
+  const addPage = () => {
+    cv = document.createElement('canvas');
+    cv.width = PW * SC; cv.height = PH * SC;
+    ctx = cv.getContext('2d');
+    ctx.scale(SC, SC);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
+    ctx.textBaseline = 'alphabetic';
+    y = M;
+    pages.push(cv);
+    if (pages.length > 1) {
+      ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+      ctx.fillText('预防性维护报告（续）', M, y + 8);
+      y += 16;
+      ctx.strokeStyle = C.hair; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(M + CW, y); ctx.stroke();
+      y += 20;
+    }
+  };
+  const newPage = () => addPage();
+  const hline = (yy) => {
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(M, yy); ctx.lineTo(M + CW, yy); ctx.stroke();
+  };
+  const wrap = (text, fontStr, maxW) => {
+    ctx.font = fontStr;
+    const out = [];
+    String(text == null ? '' : text).split('\n').forEach(par => {
+      let cur = '';
+      for (const ch of par) {
+        const test = cur + ch;
+        if (ctx.measureText(test).width <= maxW || cur === '') cur = test;
+        else { out.push(cur); cur = ch; }
+      }
+      out.push(cur);
+    });
+    return out;
+  };
+
+  addPage();
+  ctx.fillStyle = C.accent; ctx.fillRect(M, y, 26, 3);
+  y += 14;
+  ctx.font = fnt(22, '700'); ctx.fillStyle = C.ink;
+  ctx.fillText('安捷伦预防性维护报告', M, y + 16);
+  ctx.font = fnt(9); ctx.fillStyle = C.gray; ctx.textAlign = 'right';
+  ctx.fillText(data.generatedAt, PW - M, y + 16);
+  ctx.textAlign = 'left';
+  y += 30;
+  hline(y);
+  y += 14;
+
+  const info = [
+    ['客户名称', data.customer || '—'],
+    ['联系人', data.contact || '—'],
+    ['电话', data.phone || '—'],
+    ['邮箱', data.email || '—'],
+    ['服务单号', data.order || '—'],
+    ['仪器类型', data.instrumentType || '—'],
+    ['维护日期', data.date]
+  ];
+  info.forEach((row, i) => {
+    const lines = wrap(row[1], fnt(12.5), CW - 86);
+    const rowH = Math.max(lines.length * 17, 14) + 18;
+    if (y + rowH > PH - FOOT) newPage();
+    ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+    ctx.fillText(row[0], M, y + 16);
+    ctx.font = fnt(12.5); ctx.fillStyle = C.ink;
+    lines.forEach((ln, k) => ctx.fillText(ln, M + 86, y + 16 + k * 17));
+    y += rowH;
+    if (i !== info.length - 1) hline(y);
+  });
+  y += 12;
+
+  /* 模块序列号 */
+  if (data.modules.length) {
+    if (y + 24 > PH - FOOT) newPage();
+    ctx.font = fnt(13, '600'); ctx.fillStyle = C.ink;
+    ctx.fillText('模块序列号', M, y + 10);
+    y += 18;
+    data.modules.forEach((m, i) => {
+      if (y + 22 > PH - FOOT) newPage();
+      ctx.font = fnt(10); ctx.fillStyle = C.gray;
+      ctx.fillText('模块 ' + (i + 1), M, y + 14);
+      ctx.font = fnt(12); ctx.fillStyle = C.ink;
+      ctx.fillText(m || '—', M + 76, y + 14);
+      y += 20;
+      hline(y);
+    });
+    y += 14;
+  }
+
+  /* 维护前后对比 */
+  if (data.items.length) {
+    const gap = 10;
+    const cellW = (CW - gap) / 2;
+    const cellH = cellW * 0.62;
+    const capH = 16;
+    if (y + 24 + cellH + capH > PH - FOOT) newPage();
+    ctx.font = fnt(13, '600'); ctx.fillStyle = C.ink;
+    ctx.fillText('维护前后对比', M, y + 10);
+    y += 18;
+
+    data.items.forEach((it, i) => {
+      const titleLines = wrap((i + 1) + '. ' + (it.title || '未命名'), fnt(11.5, '600'), CW);
+      const need = titleLines.length * 15 + 6 + cellH + capH + 14;
+      if (y + need > PH - FOOT && y > M + 60) newPage();
+
+      ctx.font = fnt(11.5, '600'); ctx.fillStyle = C.ink;
+      titleLines.forEach((ln, k) => ctx.fillText(ln, M, y + 12 + k * 15));
+      y += titleLines.length * 15 + 6;
+
+      const top = y;
+      [['before', '维护前'], ['after', '维护后']].forEach((pair, col) => {
+        const key = pair[0], lab = pair[1];
+        const left = M + col * (cellW + gap);
+        ctx.fillStyle = '#F7F7FA';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
+        ctx.fill();
+
+        const bmp = it[key];
+        if (bmp) {
+          const sc = Math.min(cellW / bmp.width, cellH / bmp.height);
+          const dw = bmp.width * sc, dh = bmp.height * sc;
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
+          ctx.clip();
+          ctx.drawImage(bmp, left + (cellW - dw) / 2, top + (cellH - dh) / 2, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.font = fnt(8.5); ctx.fillStyle = C.gray;
+          ctx.fillText('未提供', left + 6, top + cellH / 2);
+        }
+        ctx.strokeStyle = C.hair; ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
+        ctx.stroke();
+
+        ctx.font = fnt(8.5); ctx.fillStyle = C.gray;
+        ctx.textAlign = 'center';
+        ctx.fillText(lab, left + cellW / 2, top + cellH + 11);
+        ctx.textAlign = 'left';
+      });
+      y = top + cellH + capH + 14;
+    });
+  }
+
+  /* 页脚 */
+  pages.forEach((page, i) => {
+    const c2 = page.getContext('2d');
+    c2.save();
+    if (c2.setTransform) c2.setTransform(1, 0, 0, 1, 0, 0);
+    c2.scale(SC, SC);
+    c2.font = fnt(9); c2.fillStyle = C.gray;
+    c2.strokeStyle = C.hair; c2.lineWidth = 0.7;
+    c2.beginPath(); c2.moveTo(M, PH - 36); c2.lineTo(PW - M, PH - 36); c2.stroke();
+    c2.fillText('安捷伦预防性维护报告 · 现场服务记录', M, PH - 21);
+    c2.textAlign = 'right';
+    c2.fillText('第 ' + (i + 1) + ' 页 / 共 ' + pages.length + ' 页', PW - M, PH - 21);
+    c2.textAlign = 'left';
+    c2.restore();
+  });
+
+  return pages;
+}
+
+async function buildPMPDF(pm) {
+  const bitmaps = new Map();
+  for (const it of pm.items) {
+    for (const key of ['before', 'after']) {
+      const pid = it[key];
+      if (!pid || bitmaps.has(pid)) continue;
+      try {
+        const blob = await idbGet('photos', pid);
+        if (blob) bitmaps.set(pid, await createImageBitmap(blob));
+      } catch (_) {}
+    }
+  }
+  const data = {
+    customer: pm.customer,
+    contact: pm.contact,
+    phone: pm.phone,
+    email: pm.email,
+    order: pm.order,
+    instrumentType: pm.instrumentType,
+    date: fmtDateCN(pm.createdAt),
+    generatedAt: fmtDateTime(Date.now()),
+    modules: pm.modules.map(x => (x || '').trim()).filter(Boolean),
+    items: pm.items.map(it => ({
+      title: (it.title || '').trim(),
+      before: it.before ? bitmaps.get(it.before) || null : null,
+      after: it.after ? bitmaps.get(it.after) || null : null
+    }))
+  };
+  const pages = renderPmPages(data);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  pages.forEach((c, i) => {
+    if (i > 0) doc.addPage();
+    doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595.28, 841.89);
+  });
+  const blob = doc.output('blob');
+  const safe = (pm.customer || '客户').replace(/[\\/:*?"<>|\s]/g, '');
+  return {
+    blob: blob,
+    fileName: '预防性维护报告_' + safe + '_' + fmtDateShort(pm.createdAt) + '.pdf',
+    pageCount: pages.length,
+    sizeLabel: sizeLabel(blob.size),
+    previews: pages.map(c => c.toDataURL('image/jpeg', 0.8))
+  };
+}
+
+async function generatePM(pmId) {
+  const pm = S.pms.find(x => x.id === pmId);
+  if (!pm) return;
+  if (!pm.instrumentType) { toast('还没选仪器类型'); return; }
+  const items = pm.items.filter(it => (it.title || '').trim() || it.before || it.after);
+  if (!items.length) { toast('还没有填写对比项'); return; }
+  busy('正在生成报告…');
+  try {
+    const result = await buildPMPDF(pm);
+    S.result = result;
+    S.resultKind = 'pm';
+    S.resultPmId = pm.id;
+    S.resultFrom = null;
+    renderPreview(result.previews);
+    $('#result-title').textContent = '预防性维护报告';
+    $('#result-meta').textContent = result.fileName + ' · ' + result.sizeLabel + ' · 共 ' + result.pageCount + ' 页';
+    $('#btn-resign').style.display = 'none';
+    showView('view-result');
+  } catch (e) {
+    console.error(e);
+    toast('生成失败：' + (e && e.message ? e.message : '未知错误'));
+  } finally {
+    unbusy();
+  }
+}
+
+/* ============================================================
+   12. 生成 / 分享 / 下载
+   ============================================================ */
+async function generate(visitId, from, force) {
+  const v = S.visits.find(x => x.id === visitId);
+  if (!v) return;
+  const used = v.records.filter(r =>
+    r.instrumentType || r.serial || (r.inspections || []).some(x => x && x.trim()) ||
+    r.followUp || (r.photos || []).length);
+  if (!used.length) { toast('这次上门还没有填写服务记录'); return; }
+  const badIdx = used.findIndex(r => !r.instrumentType || !r.serial);
+  if (badIdx >= 0) {
+    const r = used[badIdx];
+    toast('第 ' + (badIdx + 1) + ' 台仪器还缺' + (!r.instrumentType ? '仪器类型' : '仪器序列号'));
+    if (from !== 'home') {
+      S.activeIndex = Math.max(0, v.records.indexOf(r));
+      renderTask();
+    }
+    return;
+  }
+  // 报告末尾要客户与工程师签字：没有签名先走签名步骤
+  if (!force && !(v.signatures && (v.signatures.customer || v.signatures.engineer))) {
+    openSignSheet(visitId, from);
+    return;
+  }
+  busy('正在生成报告…');
+  try {
+    const result = await buildPDF(v, used);
+    S.result = result;
+    S.resultFrom = from === 'home' ? null : v.id;
+    S.resultVisitId = visitId;
+    renderPreview(result.previews);
+    S.resultKind = 'visit';
+    S.resultPmId = null;
+    $('#result-title').textContent = '巡检报告';
+    $('#btn-resign').style.display = '';
+    $('#result-meta').textContent = result.fileName + ' · ' + result.sizeLabel + ' · 共 ' + result.pageCount + ' 页';
+    showView('view-result');
+  } catch (err) {
+    console.error(err);
+    toast('生成失败：' + (err && err.message ? err.message : '未知错误'));
+  } finally {
+    unbusy();
+  }
+}
+
+async function sharePDF() {
+  if (!S.result) return;
+  const file = new File([S.result.blob], S.result.fileName, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: S.result.fileName });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  downloadPDF();
+}
+
+function downloadPDF() {
+  if (!S.result) return;
+  const url = URL.createObjectURL(S.result.blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = S.result.fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('已保存，可在「文件」App 里找到');
+}
+
+/* ============================================================
+   13. 备份 / 恢复
+   ============================================================ */
+function blobToDataURL(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+function dataURLToBlob(durl) {
+  const [head, body] = String(durl).split(',');
+  const mime = (head.match(/:(.*?);/) || [])[1] || 'image/jpeg';
+  const bin = atob(body);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+async function exportBackup() {
+  busy('正在打包备份…');
+  try {
+    const photos = {};
+    const all = await idbAll('photos');
+    const keys = await new Promise((res, rej) => {
+      const out = [];
+      const q = store('photos').openKeyCursor();
+      q.onsuccess = e => { const c = e.target.result; if (c) { out.push(c.key); c.continue(); } else res(out); };
+      q.onerror = () => rej(q.error);
+    });
+    for (let i = 0; i < keys.length; i++) {
+      const b = await idbGet('photos', keys[i]);
+      if (b) photos[keys[i]] = await blobToDataURL(b);
+    }
+    const payload = { app: 'inspection-web', version: 2, exportedAt: Date.now(), visits: S.visits, pms: S.pms, customers: S.customers, photos: photos };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '巡检备份_' + fmtDateShort(Date.now()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('备份已导出');
+  } catch (e) {
+    console.error(e); toast('备份失败');
+  } finally { unbusy(); }
+}
+
+async function importBackup(file) {
+  busy('正在恢复…');
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.visits)) throw new Error('文件格式不对');
+    for (const [pid, durl] of Object.entries(data.photos || {})) {
+      await idbPut('photos', dataURLToBlob(durl), pid);
+    }
+    for (const v of data.visits) {
+      if (!S.visits.find(x => x.id === v.id)) { S.visits.push(v); await idbPut('visits', v); }
+    }
+    for (const c of (data.customers || [])) await idbPut('customers', c);
+    for (const pm of (data.pms || [])) {
+      if (!S.pms.find(x => x.id === pm.id)) { S.pms.push(pm); await idbPut('pms', pm); }
+    }
+    S.pms.sort((a, b) => b.createdAt - a.createdAt);
+    S.visits.sort((a, b) => b.createdAt - a.createdAt);
+    await loadCustomers();
+    for (const v of S.visits) for (const r of v.records) for (const p of r.photos) {
+      if (!S.photoUrls.has(p)) {
+        const b = await idbGet('photos', p);
+        if (b) S.photoUrls.set(p, URL.createObjectURL(b));
+      }
+    }
+    renderHome();
+    toast('已恢复 ' + data.visits.length + ' 条记录');
+  } catch (e) {
+    console.error(e);
+    toast('恢复失败：' + e.message);
+  } finally { unbusy(); }
+}
+
+/* ============================================================
+   14. 交互绑定
+   ============================================================ */
+function openPm(id) {
+  const pm = S.pms.find(x => x.id === id);
+  if (!pm) return;
+  S.currentPmId = id;
+  renderPM();
+  showView('view-pm');
+}
+
+function openVisit(id) {
+  const v = S.visits.find(x => x.id === id);
+  if (!v) return;
+  S.currentId = id;
+  S.activeIndex = Math.min(S.activeIndex, v.records.length - 1);
+  if (S.activeIndex < 0) S.activeIndex = 0;
+  renderTask();
+  showView('view-task');
+}
+
+async function addRecordTab() {
+  const v = currentVisit();
+  if (!v) return;
+  v.records.push(newRecord());
+  S.activeIndex = v.records.length - 1;
+  await saveVisits();
+  renderTask();
+}
+
+function bindEvents() {
+  /* 全局 data-act 委托 */
+  document.addEventListener('click', async e => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act;
+    const r = currentRecord();
+
+    if (act === 'open') { openVisit(el.dataset.id); return; }
+    if (act === 'gen') { generate(el.dataset.id, 'home'); return; }
+    if (act === 'add-record') { openVisit(el.dataset.id); await addRecordTab(); return; }
+    if (act === 'tab') { S.activeIndex = +el.dataset.i; renderTabs(); renderTaskForm(); return; }
+    if (act === 'add-tab') { await addRecordTab(); return; }
+    if (act === 'pick-instrument') { openInstrumentSheet(); return; }
+    if (act === 'scan-serial') { openPhotoSourceSheet('serial'); return; }
+    if (act === 'add-photo') { openPhotoSourceSheet('photo'); return; }
+    if (act === 'add-insp') {
+      if (!r) return;
+      r.inspections.push('');
+      await saveVisits(); renderTaskForm();
+      const areas = $$('.insp-area');
+      if (areas.length) areas[areas.length - 1].focus();
+      return;
+    }
+    if (act === 'del-insp') {
+      if (!r) return;
+      r.inspections.splice(+el.dataset.i, 1);
+      if (!r.inspections.length) r.inspections = [''];
+      await saveVisits(); renderTaskForm();
+      return;
+    }
+    if (act === 'del-photo') {
+      if (!r) return;
+      const pid = el.dataset.p;
+      r.photos = r.photos.filter(p => p !== pid);
+      await idbDel('photos', pid);
+      const u = S.photoUrls.get(pid);
+      if (u) { URL.revokeObjectURL(u); S.photoUrls.delete(pid); }
+      await saveVisits(); renderTaskForm();
+      return;
+    }
+    if (act === 'del-record') {
+      const v = currentVisit();
+      if (!v) return;
+      showAlert({
+        title: '删除这台仪器的记录？',
+        msg: '巡检内容、后续跟进和照片都会删除。',
+        confirmText: '删除', danger: true,
+        onConfirm: async () => {
+          v.records.splice(S.activeIndex, 1);
+          if (!v.records.length) v.records.push(newRecord());
+          S.activeIndex = Math.min(S.activeIndex, v.records.length - 1);
+          await saveVisits(); renderTask();
+        }
+      });
+      return;
+    }
+  });
+
+  $('#mask').addEventListener('click', () => {
+    if ($('#alert').classList.contains('on')) { hideAlert(); return; }
+    closeSheet();
+  });
+
+  $('#btn-new').onclick = () => openCustomerSheet(true);
+  const btnNewPm = $('#btn-new-pm');
+  if (btnNewPm) btnNewPm.onclick = () => openPmCustomerSheet(true);
+  const pmBack = $('#btn-pm-back');
+  if (pmBack) pmBack.onclick = () => { renderHome(); showView('view-home'); };
+  const pmEdit = $('#btn-pm-edit');
+  if (pmEdit) pmEdit.onclick = () => openPmCustomerSheet(false);
+  const pmGen = $('#btn-pm-gen');
+  if (pmGen) pmGen.onclick = () => { if (S.currentPmId) generatePM(S.currentPmId); };
+  const pmMore = $('#btn-pm-more');
+  if (pmMore) pmMore.onclick = () => {
+    const pm = currentPm();
+    if (!pm) return;
+    openSheet('<h3>这条 PM</h3><div class="body">' +
+      '<button class="opt" id="pm-more-edit"><span class="o-main">修改客户信息</span></button><div class="divider"></div>' +
+      '<button class="opt" id="pm-more-del"><span class="o-main" style="color:var(--red)">删除这条 PM</span></button></div>');
+    $('#pm-more-edit').onclick = () => { closeSheet(); setTimeout(() => openPmCustomerSheet(false), 180); };
+    $('#pm-more-del').onclick = () => {
+      closeSheet();
+      showAlert({ title: '删除这条 PM', msg: '客户信息、模块序列号和所有对比照片都会删除。',
+        confirmText: '删除', danger: true,
+        onConfirm: async () => {
+          await removePm(pm.id);
+          S.currentPmId = null;
+          renderHome(); showView('view-home');
+        } });
+    };
+  };
+  $('#btn-task-back').onclick = () => { renderHome(); showView('view-home'); };
+  $('#btn-result-back').onclick = () => {
+    if (S.resultKind === 'pm' && S.resultPmId) { openPm(S.resultPmId); return; }
+    if (S.resultFrom) { openVisit(S.resultFrom); } else { renderHome(); showView('view-home'); }
+  };
+  $('#btn-edit-customer').onclick = () => openCustomerSheet(false);
+  $('#btn-task-more').onclick = () => openTaskMoreSheet();
+  $('#btn-generate').onclick = () => { if (S.currentId) generate(S.currentId, 'task'); };
+  const resign = $('#btn-resign');
+  if (resign) resign.onclick = () => {
+    if (!S.resultVisitId) return;
+    openSignSheet(S.resultVisitId, S.resultFrom ? 'task' : 'home');
+  };
+  $('#btn-share').onclick = () => sharePDF();
+  $('#btn-download').onclick = () => downloadPDF();
+  $('#btn-backup').onclick = () => exportBackup();
+  $('#btn-import').onclick = () => { $('#file-import').value = ''; $('#file-import').click(); };
+  $('#btn-export-home').onclick = () => exportBackup();
+
+  /* ---- 框选识别交互 ---- */
+  const rectEl = $('#crop-rect');
+  const holderEl = $('#crop-holder');
+  function frac(e) {
+    const box = holderEl.getBoundingClientRect();
+    return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
+  }
+  function startDrag(e, mode) {
+    if (!cropState.rect) return;
+    e.preventDefault();
+    const p = frac(e);
+    const r = cropState.rect;
+    cropState.dragging = {
+      mode,
+      startX: p.x, startY: p.y,
+      base: { x: r.x, y: r.y, w: r.w, h: r.h }
+    };
+  }
+  rectEl.addEventListener('pointerdown', e => {
+    const handle = e.target.dataset && e.target.dataset.h;
+    startDrag(e, handle || 'move');
+    try { rectEl.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  rectEl.addEventListener('pointermove', e => {
+    const d = cropState.dragging;
+    if (!d) return;
+    e.preventDefault();
+    const p = frac(e);
+    const dx = p.x - d.startX, dy = p.y - d.startY;
+    const minW = 0.06, minH = 0.03;
+    let { x, y, w, h } = d.base;
+    if (d.mode === 'move') {
+      x = Math.min(1 - w, Math.max(0, x + dx));
+      y = Math.min(1 - h, Math.max(0, y + dy));
+    } else {
+      if (d.mode.indexOf('w') >= 0) { const nx = Math.min(x + w - minW, Math.max(0, x + dx)); w = w + (x - nx); x = nx; }
+      if (d.mode.indexOf('e') >= 0) { w = Math.max(minW, Math.min(1 - x, w + dx)); }
+      if (d.mode.indexOf('n') >= 0) { const ny = Math.min(y + h - minH, Math.max(0, y + dy)); h = h + (y - ny); y = ny; }
+      if (d.mode.indexOf('s') >= 0) { h = Math.max(minH, Math.min(1 - y, h + dy)); }
+    }
+    cropState.rect = { x, y, w, h };
+    paintRect();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => rectEl.addEventListener(t, () => { cropState.dragging = null; }));
+  $('#crop-cancel').onclick = () => { $('#cropview').classList.remove('on'); };
+  $('#crop-ok').onclick = () => confirmCrop();
+
+  $('#file-camera').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (pendingKind === 'serial' || pendingKind === 'order') onSerialFile(f);
+    else if (pendingKind === 'pmocr') onPmOcrFile(f);
+    else if (pendingKind === 'pmserial') onPmSerialFile(f);
+    else if (pendingKind === 'pmpic') onPmPicFiles([f]);
+    else onPhotoFiles([f]);
+  });
+  $('#file-album').addEventListener('change', e => {
+    const fs = e.target.files;
+    if (!fs || !fs.length) return;
+    if (pendingKind === 'serial' || pendingKind === 'order') onSerialFile(fs[0]);
+    else if (pendingKind === 'pmocr') onPmOcrFile(fs[0]);
+    else if (pendingKind === 'pmserial') onPmSerialFile(fs[0]);
+    else if (pendingKind === 'pmpic') onPmPicFiles(fs);
+    else onPhotoFiles(fs);
+  });
+  $('#file-import').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importBackup(f);
+  });
+
+  /* iOS：滚动时若要关闭键盘 */
+  document.addEventListener('focusout', () => {});
+}
+
+/* ============================================================
+   15. 启动
+   ============================================================ */
+async function init() {
+  try {
+    db = await openDB();
+    S.visits = (await idbAll('visits')).sort((a, b) => b.createdAt - a.createdAt);
+    S.pms = (await idbAll('pms')).sort((a, b) => b.createdAt - a.createdAt);
+    await loadCustomers();
+    for (const pm of S.pms) {
+      for (const it of pm.items) {
+        for (const key of ['before', 'after']) {
+          const pid = it[key];
+          if (!pid || S.photoUrls.has(pid)) continue;
+          const b = await idbGet('photos', pid);
+          if (b) S.photoUrls.set(pid, URL.createObjectURL(b));
+        }
+      }
+    }
+    for (const v of S.visits) {
+      for (const r of v.records) {
+        for (const p of r.photos) {
+          if (S.photoUrls.has(p)) continue;
+          const b = await idbGet('photos', p);
+          if (b) S.photoUrls.set(p, URL.createObjectURL(b));
+        }
+      }
+    }
+    renderHome();
+    bindEvents();
+    showView('view-home');
+  } catch (e) {
+    console.error(e);
+    document.body.insertAdjacentHTML('beforeend',
+      '<div style="position:fixed;inset:auto 16px 20px;background:#D70015;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;z-index:200">' +
+      '本地数据库打不开：' + esc(e.message || e) + '（Safari 无痕模式下不可用）</div>');
+  }
+}
+
+
+/* 宿主浮层可能在页面加载后异步注入，这里持续清理 */
+(function hideHostOverlay(){
+  const kill = () => {
+    document.querySelectorAll('#miaoda-html-comment, .ccm-header-watermark').forEach(el => {
+      el.style.setProperty('display', 'none', 'important');
+    });
+  };
+  kill();
+  document.addEventListener('DOMContentLoaded', kill);
+  window.addEventListener('load', kill);
+  setInterval(kill, 1200);
+})();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+document.addEventListener('DOMContentLoaded', init);
+window.addEventListener('beforeunload', () => { if (S.result) return; });
+</script>
+</body>
+</html>
