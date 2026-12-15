@@ -7,15 +7,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="安捷伦仪器巡检记录">
 <meta name="theme-color" content="#F2F2F7">
-<img src="assets/ocr/worker.min.js" alt="" width="1" height="1"><img src="assets/ocr/eng.traineddata.gz" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-simd-lstm.wasm.js" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-lstm.wasm.js" alt="" width="1" height="1">
-<link rel="prefetch" href="assets/ocr/worker.min.js">
-<link rel="prefetch" href="assets/ocr/eng.traineddata.gz">
-<link rel="prefetch" href="assets/ocr/tesseract-core-simd-lstm.wasm.js">
-<link rel="prefetch" href="assets/ocr/tesseract-core-lstm.wasm.js">
-<link rel="prefetch" href="assets/ocr/tesseract-core-simd.wasm.js">
-<link rel="prefetch" href="assets/ocr/tesseract-core.wasm.js">
-<link rel="apple-touch-icon" href="icon180.png">
-<link rel="manifest" href="manifest.webmanifest">
+
+
+
+
+
+
+
+<link rel="apple-touch-icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DEFPbUyJFoVjS2xBxhXcHzDAndd">
 <title>安捷伦仪器巡检记录</title>
 <style>
 :root{
@@ -365,10 +364,8 @@ input::placeholder,textarea::placeholder{ color:var(--label3); }
 <input type="file" id="file-album" accept="image/*" multiple style="display:none">
 <input type="file" id="file-import" accept="application/json,.json" style="display:none">
 
-<script src="vendor/jspdf.umd.min.js"></script>
-<script>if(!window.jspdf){document.write('<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script>');}</script>
-<script src="vendor/tesseract.min.js"></script>
-<script>if(!window.Tesseract){document.write('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"><\/script>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
 <script>
 "use strict";
 
@@ -989,6 +986,15 @@ async function loadImage(blob) {
   });
 }
 
+function blobToDataURL(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error || new Error('read fail'));
+    r.readAsDataURL(blob);
+  });
+}
+
 async function downscale(blob, maxSide, quality) {
   const img = await loadImage(blob);
   const w0 = img.width || img.naturalWidth, h0 = img.height || img.naturalHeight;
@@ -1268,14 +1274,20 @@ let ocrWorkerPromise = null;
 
 /* OCR 资源：优先用随 App 一起部署的自托管文件（国内访问快、不会被墙），失败再退回公共 CDN */
 function ocrAssetBases() {
-  const self = 'assets/ocr/';
+  const local = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  const self = local ? 'assets/ocr/' : 'https://xcnzjao0meo3.doubao.link/app/app_17kt4yy7c9q/assets/ocr/';
+  const mirrorNpm = 'https://registry.npmmirror.com/tesseract.js-core/5.1.0/files/';
   const mirrorJsd = 'https://cdn.jsdmirror.com/npm/';
   return [
-    // 1) 全部同目录自托管（内网 NAS 场景：不走外网，最快）
-    { workerPath: self + 'worker.min.js', corePath: self, langPath: self },
-    // 2) 本机文件缺失时走国内镜像
-    { workerPath: self + 'worker.min.js', corePath: mirrorJsd + 'tesseract.js-core@5.1.0',
-      langPath: mirrorJsd + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
+    // 1) 随 App 部署的模型 + 国内镜像的 core（最快）
+    { workerPath: self + 'worker.min.js', corePath: mirrorNpm, langPath: self },
+    // 2) 模型也走国内镜像
+    { workerPath: self + 'worker.min.js', corePath: mirrorNpm,
+      langPath: mirrorJsd + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' },
+    // 3) 全部公共 CDN 兜底
+    { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0',
+      langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
   ];
 }
 
@@ -1443,7 +1455,7 @@ function rankCandidates(data, mode) {
 /* ============================================================
    11. PDF：A4 画布排版 → jsPDF 打包
    ============================================================ */
-const P = { W: 595, H: 842, M: 44, FOOTER: 56, S: 2 };
+const P = { W: 595, H: 842, M: 44, FOOTER: 56, S: 3 };
 const C = {
   ink: '#111114', gray: '#7A7A80', hair: '#E3E3E8', accent: '#007AFF',
   headFill: '#F7F7FA', headText: '#3C3C43', frame: '#EDEDF0'
@@ -1483,6 +1495,7 @@ function renderReportPages(data) {
   const PW = P.W, PH = P.H, M = P.M, S = P.S, FOOT = P.FOOTER;
   const CW = PW - M * 2;
   const pages = [];
+  const photoRects = [];
   let cv = null, ctx = null, y = 0;
 
   const addPage = () => {
@@ -1657,6 +1670,13 @@ function renderReportPages(data) {
         if (bmp) {
           const sc = Math.min(cellW / bmp.width, cellH / bmp.height);
           const dw = bmp.width * sc, dh = bmp.height * sc;
+          photoRects.push({
+            page: pages.length - 1,
+            x: left + (cellW - dw) / 2,
+            y: top + (cellH - dh) / 2,
+            w: dw, h: dh,
+            pid: (group.pids && group.pids[i]) || null
+          });
           ctx.save();
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
@@ -1732,7 +1752,7 @@ function renderReportPages(data) {
     c2.restore();
   });
 
-  return pages;
+  return { pages, photos: photoRects };
 }
 
 async function buildPDF(visit, records) {
@@ -1754,7 +1774,11 @@ async function buildPDF(visit, records) {
   records.forEach((r, i) => {
     const ph = r.photos.map(p => bitmaps.get(p)).filter(Boolean);
     if (ph.length) {
-      photoGroups.push({ label: (i + 1) + '  ' + (r.instrumentType || '仪器') + ' · 序列号 ' + (r.serial || '—'), photos: ph });
+      photoGroups.push({
+        label: (i + 1) + '  ' + (r.instrumentType || '仪器') + ' · 序列号 ' + (r.serial || '—'),
+        photos: ph,
+        pids: r.photos.filter(p => bitmaps.has(p))
+      });
     }
   });
 
@@ -1780,13 +1804,32 @@ async function buildPDF(visit, records) {
   }
   data.signatures = sigs;
 
-  const pages = renderReportPages(data);
+  const laid = renderReportPages(data);
+  const pages = laid.pages;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   pages.forEach((c, i) => {
     if (i > 0) doc.addPage();
-    doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595.28, 841.89);
+    doc.addImage(c.toDataURL('image/jpeg', 0.96), 'JPEG', 0, 0, 595.28, 841.89);
   });
+  /* 照片按原图分辨率单独贴回，保持清晰 */
+  const urlCache = new Map();
+  for (const ph of (laid.photos || [])) {
+    if (!ph.pid) continue;
+    if (!urlCache.has(ph.pid)) {
+      let url = null;
+      try {
+        const blob = await idbGet('photos', ph.pid);
+        if (blob) url = await blobToDataURL(blob);
+      } catch (_) {}
+      urlCache.set(ph.pid, url);
+    }
+    const url = urlCache.get(ph.pid);
+    if (!url) continue;
+    doc.setPage(ph.page + 1);
+    doc.addImage(url, 'JPEG', ph.x, ph.y, ph.w, ph.h, undefined, 'NONE');
+  }
+  doc.setPage(pages.length);
   const blob = doc.output('blob');
   const safeCustomer = (visit.customer || '客户').replace(/[\\/:*?"<>|\s]/g, '');
   const fileName = '巡检报告_' + safeCustomer + '_' + fmtDateShort(visit.createdAt) + '.pdf';
@@ -2411,7 +2454,7 @@ async function onPmPicFiles(files) {
   if (!pm) return;
   busy('正在处理照片…', true);
   try {
-    const blob = await downscale(f, 1600, 0.86);
+    const blob = await downscale(f, 2000, 0.9);
     const pid = uid();
     await idbPut('photos', blob, pid);
     S.photoUrls.set(pid, URL.createObjectURL(blob));
@@ -2430,9 +2473,10 @@ function runCatchingDelete(pid) { try { idbDel('photos', pid); } catch (_) {} }
 
 /* ---------- PM 报告排版 ---------- */
 function renderPmPages(data) {
-  const PW = P.W, PH = P.H, M = P.M, SC = P.S, FOOT = P.FOOTER;
+  const PW = P.W, PH = P.H, M = P.M, SC = 4, FOOT = P.FOOTER;
   const CW = PW - M * 2;
   const pages = [];
+  const photoRects = [];
   let cv = null, ctx = null, y = 0;
 
   const addPage = () => {
@@ -2558,6 +2602,13 @@ function renderPmPages(data) {
         if (bmp) {
           const sc = Math.min(cellW / bmp.width, cellH / bmp.height);
           const dw = bmp.width * sc, dh = bmp.height * sc;
+          photoRects.push({
+            page: pages.length - 1,
+            x: left + (cellW - dw) / 2,
+            y: top + (cellH - dh) / 2,
+            w: dw, h: dh,
+            pid: it[key + 'Pid'] || null
+          });
           ctx.save();
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(left, top, cellW, cellH, 5); else ctx.rect(left, top, cellW, cellH);
@@ -2598,7 +2649,7 @@ function renderPmPages(data) {
     c2.restore();
   });
 
-  return pages;
+  return { pages, photos: photoRects };
 }
 
 async function buildPMPDF(pm) {
@@ -2626,16 +2677,37 @@ async function buildPMPDF(pm) {
     items: pm.items.map(it => ({
       title: (it.title || '').trim(),
       before: it.before ? bitmaps.get(it.before) || null : null,
-      after: it.after ? bitmaps.get(it.after) || null : null
+      after: it.after ? bitmaps.get(it.after) || null : null,
+      beforePid: it.before || null,
+      afterPid: it.after || null
     }))
   };
-  const pages = renderPmPages(data);
+  const laid = renderPmPages(data);
+  const pages = laid.pages;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   pages.forEach((c, i) => {
     if (i > 0) doc.addPage();
-    doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595.28, 841.89);
+    doc.addImage(c.toDataURL('image/jpeg', 0.96), 'JPEG', 0, 0, 595.28, 841.89);
   });
+  /* 照片按原始分辨率单独贴回，避免整页位图把照片压到 144dpi */
+  const urlCache = new Map();
+  for (const ph of laid.photos) {
+    if (!ph.pid) continue;
+    if (!urlCache.has(ph.pid)) {
+      let url = null;
+      try {
+        const blob = await idbGet('photos', ph.pid);
+        if (blob) url = await blobToDataURL(blob);
+      } catch (_) {}
+      urlCache.set(ph.pid, url);
+    }
+    const url = urlCache.get(ph.pid);
+    if (!url) continue;
+    doc.setPage(ph.page + 1);
+    doc.addImage(url, 'JPEG', ph.x, ph.y, ph.w, ph.h, undefined, 'NONE');
+  }
+  doc.setPage(pages.length);
   const blob = doc.output('blob');
   const safe = (pm.customer || '客户').replace(/[\\/:*?"<>|\s]/g, '');
   return {
@@ -3092,10 +3164,6 @@ async function init() {
   window.addEventListener('load', kill);
   setInterval(kill, 1200);
 })();
-
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
 
 document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('beforeunload', () => { if (S.result) return; });
