@@ -2529,23 +2529,23 @@ function renderPmPages(data) {
   hline(y);
   y += 14;
 
-  /* 客户信息：一行放 2–3 组，字段少时不再一人一行 */
-  const LBLW = 50;
+  /* 客户信息：统一两列网格，纵向对齐；维护日期独占一行 */
+  const LBLW = 60;                 // 标签列宽（含与值的间距）
+  const C2 = M + CW * 0.54;        // 第二列标签起点（所有行共用）
+  const COL0MAX = C2 - 14 - (M + LBLW);
+  const COL1MAX = CW - (C2 - M) - LBLW - 6;
   const infoRows = [
-    [['客户名称', data.customer || '—', 0.58], ['联系人', data.contact || '—', 0.42]],
-    [['电话', data.phone || '—', 0.46], ['邮箱', data.email || '—', 0.54]],
-    [['服务单号', data.order || '—', 0.40], ['仪器类型', data.instrumentType || '—', 0.30], ['维护日期', data.date, 0.30]]
+    [['客户名称', data.customer || '—'], ['联系人', data.contact || '—']],
+    [['电话', data.phone || '—'], ['邮箱', data.email || '—']],
+    [['服务单号', data.order || '—'], ['仪器类型', data.instrumentType || '—']],
+    [['维护日期', data.date]]
   ];
   infoRows.forEach((cells, i) => {
-    let cx = M;
-    const laid = cells.map(c => {
-      const cw = CW * c[2];
-      const maxW = cw - LBLW - 12;
-      const lines = wrap(c[1], fnt(12), maxW);
-      const cell = { label: c[0], lines: lines, x: cx, w: cw };
-      cx += cw;
-      return cell;
-    });
+    const laid = cells.map((c, k) => ({
+      label: c[0],
+      x: k === 0 ? M : C2,
+      lines: wrap(c[1], fnt(12), k === 0 ? COL0MAX : COL1MAX)
+    }));
     const maxLines = Math.max.apply(null, laid.map(c => c.lines.length));
     const rowH = Math.max(maxLines * 16, 13) + 18;
     if (y + rowH > PH - FOOT) newPage();
