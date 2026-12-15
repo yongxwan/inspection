@@ -2529,25 +2529,34 @@ function renderPmPages(data) {
   hline(y);
   y += 14;
 
-  const info = [
-    ['客户名称', data.customer || '—'],
-    ['联系人', data.contact || '—'],
-    ['电话', data.phone || '—'],
-    ['邮箱', data.email || '—'],
-    ['服务单号', data.order || '—'],
-    ['仪器类型', data.instrumentType || '—'],
-    ['维护日期', data.date]
+  /* 客户信息：一行放 2–3 组，字段少时不再一人一行 */
+  const LBLW = 50;
+  const infoRows = [
+    [['客户名称', data.customer || '—', 0.58], ['联系人', data.contact || '—', 0.42]],
+    [['电话', data.phone || '—', 0.46], ['邮箱', data.email || '—', 0.54]],
+    [['服务单号', data.order || '—', 0.40], ['仪器类型', data.instrumentType || '—', 0.30], ['维护日期', data.date, 0.30]]
   ];
-  info.forEach((row, i) => {
-    const lines = wrap(row[1], fnt(12.5), CW - 86);
-    const rowH = Math.max(lines.length * 17, 14) + 18;
+  infoRows.forEach((cells, i) => {
+    let cx = M;
+    const laid = cells.map(c => {
+      const cw = CW * c[2];
+      const maxW = cw - LBLW - 12;
+      const lines = wrap(c[1], fnt(12), maxW);
+      const cell = { label: c[0], lines: lines, x: cx, w: cw };
+      cx += cw;
+      return cell;
+    });
+    const maxLines = Math.max.apply(null, laid.map(c => c.lines.length));
+    const rowH = Math.max(maxLines * 16, 13) + 18;
     if (y + rowH > PH - FOOT) newPage();
-    ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
-    ctx.fillText(row[0], M, y + 16);
-    ctx.font = fnt(12.5); ctx.fillStyle = C.ink;
-    lines.forEach((ln, k) => ctx.fillText(ln, M + 86, y + 16 + k * 17));
+    laid.forEach(cell => {
+      ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+      ctx.fillText(cell.label, cell.x, y + 16);
+      ctx.font = fnt(12); ctx.fillStyle = C.ink;
+      cell.lines.forEach((ln, k) => ctx.fillText(ln, cell.x + LBLW, y + 16 + k * 16));
+    });
     y += rowH;
-    if (i !== info.length - 1) hline(y);
+    if (i !== infoRows.length - 1) hline(y);
   });
   y += 12;
 
