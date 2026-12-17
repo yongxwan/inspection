@@ -7,14 +7,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="安捷伦仪器巡检记录">
 <meta name="theme-color" content="#F2F2F7">
-
-
-
-
-
-
-
-<link rel="apple-touch-icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DEFPbUyJFoVjS2xBxhXcHzDAndd">
+<img src="assets/ocr/worker.min.js" alt="" width="1" height="1"><img src="assets/ocr/eng.traineddata.gz" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-simd-lstm.wasm.js" alt="" width="1" height="1"><img src="assets/ocr/tesseract-core-lstm.wasm.js" alt="" width="1" height="1">
+<link rel="prefetch" href="assets/ocr/worker.min.js">
+<link rel="prefetch" href="assets/ocr/eng.traineddata.gz">
+<link rel="prefetch" href="assets/ocr/tesseract-core-simd-lstm.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core-lstm.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core-simd.wasm.js">
+<link rel="prefetch" href="assets/ocr/tesseract-core.wasm.js">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>安捷伦仪器巡检记录</title>
 <style>
 :root{
@@ -364,8 +365,10 @@ input::placeholder,textarea::placeholder{ color:var(--label3); }
 <input type="file" id="file-album" accept="image/*" multiple style="display:none">
 <input type="file" id="file-import" accept="application/json,.json" style="display:none">
 
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>if(!window.jspdf){document.write('<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script>');}</script>
+<script src="vendor/tesseract.min.js"></script>
+<script>if(!window.Tesseract){document.write('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"><\/script>');}</script>
 <script>
 "use strict";
 
@@ -1274,20 +1277,14 @@ let ocrWorkerPromise = null;
 
 /* OCR 资源：优先用随 App 一起部署的自托管文件（国内访问快、不会被墙），失败再退回公共 CDN */
 function ocrAssetBases() {
-  const local = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  const self = local ? 'assets/ocr/' : 'https://xcnzjao0meo3.doubao.link/app/app_17kt4yy7c9q/assets/ocr/';
-  const mirrorNpm = 'https://registry.npmmirror.com/tesseract.js-core/5.1.0/files/';
+  const self = 'assets/ocr/';
   const mirrorJsd = 'https://cdn.jsdmirror.com/npm/';
   return [
-    // 1) 随 App 部署的模型 + 国内镜像的 core（最快）
-    { workerPath: self + 'worker.min.js', corePath: mirrorNpm, langPath: self },
-    // 2) 模型也走国内镜像
-    { workerPath: self + 'worker.min.js', corePath: mirrorNpm,
-      langPath: mirrorJsd + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' },
-    // 3) 全部公共 CDN 兜底
-    { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
-      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0',
-      langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
+    // 1) 全部同目录自托管（内网 NAS 场景：不走外网，最快）
+    { workerPath: self + 'worker.min.js', corePath: self, langPath: self },
+    // 2) 本机文件缺失时走国内镜像
+    { workerPath: self + 'worker.min.js', corePath: mirrorJsd + 'tesseract.js-core@5.1.0',
+      langPath: mirrorJsd + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' }
   ];
 }
 
@@ -2530,7 +2527,20 @@ function renderPmPages(data) {
   y += 14;
 
   /* 客户信息：统一两列网格，纵向对齐；维护日期独占一行 */
-  const LBLW = 60;                 // 标签列宽（含与值的间距）
+  /* 标签按 4 字宽做两端对齐（2 字的「电话」「邮箱」撑满），值的起点才会齐 */
+  ctx.font = fnt(10.5);
+  const LBLJ = Math.ceil(ctx.measureText('客户名称').width);
+  const drawJLabel = (text, x, baseline, width) => {
+    const chars = Array.from(text);
+    ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
+    if (chars.length <= 1) { ctx.fillText(text, x, baseline); return; }
+    const ws = chars.map(c => ctx.measureText(c).width);
+    const total = ws.reduce((a, b) => a + b, 0);
+    const step = Math.max(0, (width - total) / (chars.length - 1));
+    let cx = x;
+    chars.forEach((c, i) => { ctx.fillText(c, cx, baseline); cx += ws[i] + step; });
+  };
+  const LBLW = LBLJ + 18;          // 标签列宽（含与值的间距）
   const C2 = M + CW * 0.54;        // 第二列标签起点（所有行共用）
   const COL0MAX = C2 - 14 - (M + LBLW);
   const COL1MAX = CW - (C2 - M) - LBLW - 6;
@@ -2550,8 +2560,7 @@ function renderPmPages(data) {
     const rowH = Math.max(maxLines * 16, 13) + 18;
     if (y + rowH > PH - FOOT) newPage();
     laid.forEach(cell => {
-      ctx.font = fnt(10.5); ctx.fillStyle = C.gray;
-      ctx.fillText(cell.label, cell.x, y + 16);
+      drawJLabel(cell.label, cell.x, y + 16, LBLJ);
       ctx.font = fnt(12); ctx.fillStyle = C.ink;
       cell.lines.forEach((ln, k) => ctx.fillText(ln, cell.x + LBLW, y + 16 + k * 16));
     });
